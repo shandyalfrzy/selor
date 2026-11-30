@@ -1,555 +1,425 @@
-# PRODUCT REQUIREMENTS DOCUMENT (PRD)
-
-# SÉLOR --- Contemporary Fashion Store
-
-**Project Name:** SÉLOR\
-**Project Type:** Web-Based Fashion Store\
-**Framework:** Laravel 12\
-**Frontend:** Blade Template, HTML, Custom CSS, JavaScript\
-**Backend:** Laravel 12 (PHP)\
-**Database:** MySQL\
-**Architecture:** MVC (Model-View-Controller)\
-**Version:** 1.0
-
-------------------------------------------------------------------------
-
-## 1. Project Overview
-
-### 1.1 Deskripsi Project
-
-SÉLOR merupakan website fashion store berbasis web yang dirancang untuk
-memperkenalkan dan memasarkan produk pakaian unisex dengan konsep Korean
-Minimalist Fashion.
-
-Website ini memiliki dua bagian utama, yaitu halaman publik sebagai
-media promosi dan katalog produk, serta halaman admin sebagai pusat
-pengelolaan data produk dan kategori.
-
-SÉLOR mengusung identitas visual minimalis, elegan, modern, dan premium
-dengan tagline:
-
-**"Defined by Simplicity."**
-
-### 1.2 Tujuan Project
-
-1.  Membangun website fashion store yang memiliki identitas visual
-    profesional.
-2.  Menyediakan katalog produk yang dinamis dan terhubung dengan
-    database.
-3.  Mempermudah pengelolaan produk dan kategori melalui halaman admin.
-4.  Mengimplementasikan konsep MVC dan relasi Eloquent pada Laravel 12.
-5.  Menerapkan pengelolaan gambar produk dan validasi data di sisi
-    server.
-
-### 1.3 Target Pengguna
-
--   **Public / Customer:** Pengunjung yang ingin melihat informasi dan
-    katalog produk SÉLOR.
--   **Admin:** Pengelola toko yang bertanggung jawab atas pengelolaan
-    produk dan kategori.
-
-------------------------------------------------------------------------
-
-## 2. Technology Stack
-
-  Komponen                  Teknologi
-  ------------------------- -----------------------
-  Backend Framework         Laravel 12
-  Programming Language      PHP
-  Frontend                  HTML5, Blade
-  Styling                   Pure CSS (Custom CSS)
-  Client-side Interaction   Vanilla JavaScript
-  Database                  MySQL
-  ORM                       Eloquent ORM
-  Image Storage             Laravel Storage
-  Development Server        Laravel Artisan
-
-**Catatan:** Tidak menggunakan Bootstrap, Tailwind CSS, atau framework
-CSS lainnya. Seluruh komponen antarmuka dibangun menggunakan CSS secara
-mandiri.
-
-------------------------------------------------------------------------
-
-## 3. System Architecture
-
-Project menggunakan arsitektur MVC (Model-View-Controller).
-
-### 3.1 Model
-
-Model yang digunakan:
-
--   Category: Mengelola data kategori produk.
--   Product: Mengelola data produk fashion.
-
-### 3.2 Controller
-
-Controller yang digunakan:
-
--   HomeController: Mengambil data produk dan kategori untuk halaman
-    publik.
--   Admin/DashboardController: Menampilkan ringkasan data pada dashboard
-    admin.
--   Admin/ProductController: Mengelola CRUD produk.
--   Admin/CategoryController: Mengelola CRUD kategori.
-
-### 3.3 View
-
-Struktur tampilan menggunakan Blade Template:
-
--   Halaman publik menggunakan layout utama.
--   Halaman admin menggunakan layout dashboard tersendiri.
--   Komponen tampilan menggunakan Blade Components atau partials jika
-    diperlukan.
-
-------------------------------------------------------------------------
-
-## 4. Database Design
-
-Database menggunakan MySQL dengan minimal dua tabel yang saling
-berelasi.
-
-### 4.1 Tabel Categories
-
-  Field         Type           Keterangan
-  ------------- -------------- --------------------
-  id            BIGINT         Primary Key
-  name          VARCHAR(100)   Nama kategori
-  slug          VARCHAR(120)   URL kategori
-  description   TEXT           Deskripsi kategori
-  created_at    TIMESTAMP      Waktu dibuat
-  updated_at    TIMESTAMP      Waktu diperbarui
-
-### 4.2 Tabel Products
-
-  Field         Type            Keterangan
-  ------------- --------------- ------------------------
-  id            BIGINT          Primary Key
-  category_id   BIGINT          Foreign Key
-  name          VARCHAR(150)    Nama produk
-  slug          VARCHAR(170)    URL produk
-  description   TEXT            Deskripsi produk
-  price         DECIMAL(12,2)   Harga produk
-  stock         INTEGER         Jumlah stok
-  size          VARCHAR(100)    Ukuran produk
-  color         VARCHAR(100)    Warna produk
-  image         VARCHAR(255)    Lokasi gambar
-  is_featured   BOOLEAN         Status produk unggulan
-  created_at    TIMESTAMP       Waktu dibuat
-  updated_at    TIMESTAMP       Waktu diperbarui
-
-### 4.3 Relasi Database
-
-Relasi yang digunakan adalah One-to-Many:
-
--   Satu kategori dapat memiliki banyak produk.
--   Satu produk hanya dimiliki oleh satu kategori.
-
-Relasi Eloquent:
-
-**Category.php** - hasMany(Product::class)
-
-**Product.php** - belongsTo(Category::class)
-
-Foreign key `category_id` pada tabel products menghubungkan kedua tabel
-tersebut.
-
-### 4.4 Database Seeder
-
-Seeder harus menyediakan minimal lima data produk agar halaman publik
-langsung memiliki konten ketika project dijalankan.
-
-Data awal yang disediakan:
-
-**Kategori:** 1. Essentials 2. Tops 3. Outerwear 4. Bottoms
-
-**Contoh Produk:**
-
-  Nama Produk                Kategori           Harga
-  -------------------------- ------------ -----------
-  Essential Oversized Tee    Essentials     Rp189.000
-  Relaxed Linen Shirt        Tops           Rp259.000
-  Minimalist Knit Cardigan   Outerwear      Rp329.000
-  Wide Leg Trousers          Bottoms        Rp289.000
-  Basic Cotton Shirt         Tops           Rp219.000
-
-Seeder juga harus menyediakan gambar produk yang valid atau mekanisme
-fallback gambar agar katalog tetap tampil dengan baik.
-
-------------------------------------------------------------------------
-
-## 5. Public Website Requirements
-
-Halaman publik menggunakan konsep One Page Website dengan navigasi yang
-mengarah ke section tertentu menggunakan anchor.
-
-Seluruh konten produk dan kategori harus diambil secara dinamis dari
-database melalui Controller dan Model Eloquent.
-
-### 5.1 Navbar
-
-Komponen: - Logo SÉLOR. - Navigasi Home. - Navigasi Collections. -
-Navigasi About. - Navigasi Contact. - Tombol Shop Now.
-
-Navbar harus responsif dan memiliki navigasi mobile.
-
-### 5.2 Hero Section
-
-Menampilkan: - Tagline "Defined by Simplicity." - Deskripsi singkat
-brand. - Tombol Explore Collection. - Gambar editorial fashion sebagai
-visual utama.
-
-### 5.3 Collections Section
-
-Menampilkan kategori produk yang tersedia di database.
-
-Informasi: - Nama kategori. - Jumlah atau daftar produk terkait. -
-Navigasi menuju katalog.
-
-### 5.4 Product Catalog Section
-
-Menampilkan produk yang tersedia dari database.
-
-Informasi setiap produk: - Foto produk. - Nama produk. - Harga. -
-Kategori. - Status ketersediaan stok.
-
-Fitur: - Menampilkan produk terbaru. - Menampilkan produk unggulan. -
-Filter berdasarkan kategori. - Tampilan katalog berbentuk grid
-responsif.
-
-### 5.5 About Section
-
-Menampilkan informasi brand SÉLOR:
-
--   Filosofi brand.
--   Identitas dan karakter fashion.
--   Konsep Korean Minimalist Fashion.
--   Tagline brand.
-
-### 5.6 Contact Section
-
-Menampilkan: - Informasi kontak. - Alamat atau lokasi usaha jika
-tersedia. - Link WhatsApp atau media sosial. - Footer website.
-
-------------------------------------------------------------------------
-
-## 6. Admin Dashboard Requirements
-
-Halaman admin digunakan untuk mengelola data yang ditampilkan pada
-halaman publik.
-
-Admin harus memiliki mekanisme autentikasi login dan logout. Halaman
-pengelolaan hanya dapat diakses oleh pengguna yang sudah terautentikasi.
-
-### 6.1 Login
-
-Fitur: - Form email. - Form password. - Validasi login. - Session
-authentication. - Logout.
-
-### 6.2 Dashboard
-
-Menampilkan ringkasan: - Total produk. - Total kategori. - Produk
-unggulan. - Produk dengan stok rendah.
-
-### 6.3 Product Management
-
-Admin dapat melakukan operasi CRUD (Create, Read, Update, Delete).
-
-**Create:** - Mengisi nama produk. - Memilih kategori. - Mengisi
-deskripsi. - Mengisi harga. - Mengisi stok. - Mengisi ukuran dan
-warna. - Mengunggah foto produk. - Menentukan status produk unggulan.
-
-**Read:** - Menampilkan daftar produk. - Menampilkan foto, nama,
-kategori, harga, dan stok.
-
-**Update:** - Mengubah informasi produk. - Mengganti foto produk. -
-Memperbarui stok dan harga.
-
-**Delete:** - Menghapus produk. - Menghapus file gambar produk dari
-storage jika sudah tidak digunakan.
-
-### 6.4 Category Management
-
-Admin dapat: - Menambahkan kategori. - Melihat daftar kategori. -
-Mengubah kategori. - Menghapus kategori.
-
-Kategori yang masih memiliki produk tidak boleh dihapus sebelum produk
-terkait dipindahkan atau dihapus.
-
-------------------------------------------------------------------------
-
-## 7. Functional Requirements
-
-  -----------------------------------------------------------------------
-  ID                      Fitur                   Deskripsi
-  ----------------------- ----------------------- -----------------------
-  FR-01                   Public Homepage         Menampilkan informasi
-                                                  brand dan katalog
-                                                  produk
-
-  FR-02                   Dynamic Product         Mengambil produk dari
-                                                  database
-
-  FR-03                   Dynamic Category        Mengambil kategori dari
-                                                  database
-
-  FR-04                   Product CRUD            Admin dapat mengelola
-                                                  produk
-
-  FR-05                   Category CRUD           Admin dapat mengelola
-                                                  kategori
-
-  FR-06                   Image Upload            Admin dapat mengunggah
-                                                  gambar produk
-
-  FR-07                   Server Validation       Validasi input
-                                                  dilakukan di backend
-
-  FR-08                   Authentication          Admin harus login untuk
-                                                  mengakses dashboard
-
-  FR-09                   Responsive Design       Website menyesuaikan
-                                                  ukuran perangkat
-
-  FR-10                   Database Seeder         Menyediakan minimal
-                                                  lima produk awal
-  -----------------------------------------------------------------------
-
-------------------------------------------------------------------------
-
-## 8. Validation Requirements
-
-Validasi dilakukan menggunakan Laravel Validation pada sisi server.
-
-### 8.1 Validasi Produk
-
-  Field         Validation Rule
-  ------------- ----------------------------------------------------
-  name          required, string, max:150
-  category_id   required, exists:categories,id
-  description   required, string
-  price         required, numeric, min:0
-  stock         required, integer, min:0
-  size          required, string, max:100
-  color         required, string, max:100
-  image         nullable, image, mimes:jpg,jpeg,png,webp, max:2048
-
-### 8.2 Validasi Kategori
-
-  Field         Validation Rule
-  ------------- ---------------------------------------------------
-  name          required, string, max:100
-  slug          required, string, max:120, unique:categories,slug
-  description   nullable, string
-
-### 8.3 Ketentuan Validasi
-
--   Validasi wajib dilakukan pada backend menggunakan Laravel.
--   Pesan kesalahan ditampilkan pada halaman form.
--   Data tidak boleh disimpan jika tidak memenuhi aturan validasi.
--   Validasi gambar harus memastikan file merupakan gambar dengan format
-    yang diperbolehkan.
--   Validasi harga dan stok harus memastikan tipe data sesuai.
-
-------------------------------------------------------------------------
-
-## 9. Image Upload Requirements
-
-Pengelolaan gambar produk menggunakan Laravel Filesystem.
-
-Ketentuan:
-
-1.  Gambar diunggah melalui form produk.
-2.  Format yang diperbolehkan: JPG, JPEG, PNG, dan WEBP.
-3.  Ukuran maksimal gambar adalah 2 MB.
-4.  File disimpan pada `storage/app/public/products`.
-5.  Database hanya menyimpan path gambar.
-6.  Gambar diakses melalui symbolic link `public/storage`.
-7.  Penghapusan atau penggantian gambar harus menangani file lama agar
-    tidak menumpuk.
-
-Command untuk membuat symbolic link:
-
-``` bash
-php artisan storage:link
-```
-
-Contoh penyimpanan gambar:
-
-``` php
-$imagePath = $request->file('image')
-    ->store('products', 'public');
-```
-
-------------------------------------------------------------------------
-
-## 10. UI/UX Design Requirements
-
-SÉLOR menggunakan pendekatan visual:
-
-**Quiet Luxury × Korean Minimalism × Modern Editorial**
-
-### 10.1 Color Palette
-
-  Color        Hex       Usage
-  ------------ --------- ----------------------
-  Warm Ivory   #F5F3EE   Background
-  Soft Beige   #DED8CD   Secondary Background
-  Stone Grey   #AAA69D   Muted Elements
-  Charcoal     #292A27   Primary Text
-  Deep Olive   #55594B   Accent
-  White        #FFFFFF   Surface
-
-### 10.2 Typography
-
--   Heading: Cormorant Garamond.
--   Body: DM Sans.
--   Navigation: DM Sans Medium.
--   Product Information: DM Sans.
-
-### 10.3 Design Principles
-
--   Menggunakan whitespace yang cukup.
--   Layout editorial dengan komposisi asimetris jika diperlukan.
--   Mengutamakan fotografi produk berkualitas.
--   Menghindari penggunaan gradient berlebihan.
--   Menggunakan border dan shadow secara minimal.
--   Mengutamakan konsistensi visual.
--   Menggunakan transisi dan animasi sederhana.
--   Memastikan keterbacaan dan aksesibilitas.
-
-### 10.4 Responsive Design
-
-Website wajib mendukung: - Desktop. - Tablet. - Smartphone.
-
-Layout katalog produk harus menyesuaikan jumlah kolom berdasarkan ukuran
-layar. Navigasi desktop harus berubah menjadi navigasi mobile pada layar
-kecil.
-
-------------------------------------------------------------------------
-
-## 11. Non-Functional Requirements
-
-1.  Website harus dapat berjalan pada Laravel 12.
-2.  Pengambilan data menggunakan Eloquent ORM.
-3.  Seluruh proses pengelolaan data harus melalui Controller.
-4.  Halaman publik harus menampilkan data terbaru dari database.
-5.  Halaman admin harus terlindungi oleh autentikasi.
-6.  Website harus responsif pada berbagai ukuran layar.
-7.  File gambar harus disimpan menggunakan Laravel Storage.
-8.  Form harus menampilkan pesan validasi yang informatif.
-9.  Kode program harus mengikuti struktur MVC Laravel.
-10. Tampilan harus dibangun menggunakan custom CSS tanpa framework CSS.
-
-------------------------------------------------------------------------
-
-## 12. Project Directory Structure
-
-Struktur file yang direncanakan:
-
-``` text
-selor/
-├── app/
-│   ├── Http/
-│   │   └── Controllers/
-│   │       ├── HomeController.php
-│   │       └── Admin/
-│   │           ├── DashboardController.php
-│   │           ├── ProductController.php
-│   │           └── CategoryController.php
-│   └── Models/
-│       ├── Product.php
-│       └── Category.php
-│
-├── database/
-│   ├── migrations/
-│   └── seeders/
-│       ├── DatabaseSeeder.php
-│       ├── CategorySeeder.php
-│       └── ProductSeeder.php
-│
-├── public/
-│   ├── css/
-│   │   ├── style.css
-│   │   └── admin.css
-│   ├── js/
-│   │   └── app.js
-│   └── storage/
-│
-├── resources/
-│   └── views/
-│       ├── layouts/
-│       │   ├── public.blade.php
-│       │   └── admin.blade.php
-│       ├── public/
-│       │   └── home.blade.php
-│       └── admin/
-│           ├── dashboard.blade.php
-│           ├── products/
-│           │   ├── index.blade.php
-│           │   ├── create.blade.php
-│           │   └── edit.blade.php
-│           └── categories/
-│               ├── index.blade.php
-│               ├── create.blade.php
-│               └── edit.blade.php
-│
-└── routes/
-    └── web.php
-```
-
-------------------------------------------------------------------------
-
-## 13. Acceptance Criteria
-
-Project dinyatakan memenuhi kebutuhan UTS apabila:
-
--   [ ] Project menggunakan Laravel 12.
--   [ ] Database memiliki minimal dua tabel yang saling berelasi.
--   [ ] Migration dapat dijalankan tanpa error.
--   [ ] Model memiliki relasi Eloquent yang sesuai.
--   [ ] Controller mengambil data menggunakan Eloquent.
--   [ ] Halaman publik menggunakan data dinamis dari database.
--   [ ] Halaman publik disajikan dalam satu halaman (One Page).
--   [ ] Admin dapat login dan logout.
--   [ ] Admin dapat melakukan CRUD produk.
--   [ ] Admin dapat melakukan CRUD kategori.
--   [ ] Admin dapat mengunggah gambar produk.
--   [ ] Gambar tersimpan pada storage/public.
--   [ ] Validasi server-side berjalan sesuai ketentuan.
--   [ ] Website responsif pada desktop dan mobile.
--   [ ] Seeder menyediakan minimal lima produk contoh.
--   [ ] Perubahan data admin tercermin pada halaman publik.
-
-------------------------------------------------------------------------
-
-## 14. Project Scope & Limitations
-
-Untuk menjaga pengerjaan tetap sesuai dengan ruang lingkup UTS, fitur
-berikut tidak menjadi prioritas pada versi pertama:
-
--   Payment gateway.
--   Integrasi ekspedisi otomatis.
--   Sistem checkout dan transaksi online lengkap.
--   Tracking pengiriman.
--   Multi-role user.
--   Wishlist.
--   Sistem loyalty points.
--   Integrasi marketplace.
-
-Fokus utama pengembangan adalah website katalog fashion dinamis dengan
-sistem administrasi produk dan kategori.
-
-------------------------------------------------------------------------
-
-## 15. Final Project Objective
-
-SÉLOR diharapkan menjadi website fashion store yang tidak hanya
-berfungsi sebagai media informasi, tetapi juga sebagai sistem
-pengelolaan katalog produk yang dinamis.
-
-Melalui penerapan Laravel 12, Eloquent ORM, database migration,
-server-side validation, dan Laravel Storage, project ini diharapkan
-dapat menunjukkan implementasi pengembangan aplikasi web berbasis MVC
-secara terstruktur.
-
-**SÉLOR --- Defined by Simplicity.**
+# SÉLOR — Product Requirements Document
+
+| Atribut | Nilai |
+|---|---|
+| Product | SÉLOR fashion e-commerce |
+| Market | Indonesia |
+| Platform | Laravel 12 modular monolith, Blade, Tailwind CSS, Alpine.js, MySQL, Vite |
+| Checkout model | Account-only; customer harus login |
+| Dokumen induk | [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) |
+| Status | Target requirements; integrasi provider dan kebijakan komersial tertentu TBD |
+
+## 1. Ringkasan produk
+
+SÉLOR adalah toko online direct-to-consumer untuk fashion unisex. Pengalaman
+public memadukan editorial storytelling dengan katalog dan jalur pembelian yang
+praktis. Admin mengelola katalog, varian, ketersediaan, order, pembayaran, serta
+pemenuhan pesanan.
+
+**Kondisi saat dokumentasi dibuat:** aplikasi sudah memiliki storefront katalog
+dinamis, admin session login, CRUD kategori dan produk, seeder, serta integrasi
+gambar dasar. Belum ada skema atau alur customer account, varian produk, cart,
+checkout, payment, shipment, reservation inventory, dan role granular. Kondisi
+ini harus diverifikasi ulang dari source sebelum coding; kebutuhan di bawah
+adalah target, bukan klaim fitur tersedia.
+
+### Tujuan
+
+- Customer dapat menyelesaikan pembelian melalui alur yang aman dan dapat
+  dipahami pada mobile maupun desktop.
+- Admin mengoperasikan katalog dan order tanpa mengubah transaksi melalui
+  manipulasi langsung client.
+- Stok, harga dan status transaksi memiliki jejak serta rekonsiliasi.
+- Arsitektur mendukung penggantian provider integrasi dan ekspansi gradual.
+
+### Bukan tujuan MVP
+
+Marketplace multi-vendor, aplikasi native, multi-currency, loyalty points,
+personalisasi berbasis ML, live chat, social commerce, dan multi-warehouse
+otomatis. Fitur ini tidak boleh menunda alur pembelian inti.
+
+## 2. Roles
+
+| Role | Hak utama |
+|---|---|
+| Visitor | Melihat katalog/konten publik, mencari dan memfilter produk, mendaftar/login |
+| Customer | Mengelola profil dan alamat sendiri, cart sendiri, checkout, melihat order dan tracking |
+| Catalog manager | Mengelola kategori, produk, gambar, varian; permission diberikan secara eksplisit |
+| Order operator | Melihat dan memproses order, shipment, serta komunikasi status sesuai policy |
+| Administrator | Mengelola user/role/konfigurasi yang diizinkan dan semua operasi admin; tidak melewati audit |
+
+Role operasional minimum yang benar-benar diperlukan saat rilis ditentukan
+bersama pemilik bisnis. Jangan otomatis memberikan hak administrator kepada semua
+user yang login.
+
+## 3. User stories
+
+### Visitor/customer
+
+- Sebagai visitor, saya ingin melihat produk berdasarkan kategori, pencarian,
+  harga dan ketersediaan agar dapat menemukan item yang dicari.
+- Sebagai customer, saya ingin memilih ukuran/warna dan mengetahui harga serta
+  stok varian sebelum menambahkan ke cart.
+- Sebagai customer, saya ingin menyimpan alamat, menghitung ongkir dan meninjau
+  total final sebelum membuat pembayaran.
+- Sebagai customer, saya ingin status order dan tracking yang konsisten dengan
+  update payment/shipping.
+- Sebagai customer, saya hanya ingin dapat melihat dan mengubah data milik akun
+  saya sendiri.
+
+### Admin
+
+- Sebagai catalog manager, saya ingin mengelola produk, gambar, kategori,
+  varian, harga dan status publikasi.
+- Sebagai order operator, saya ingin memfilter dan melihat detail order,
+  memastikan pembayaran, dan memperbarui pemenuhan sesuai status yang sah.
+- Sebagai administrator, saya ingin mengelola akses berbasis role dan meninjau
+  audit untuk perubahan sensitif.
+
+## 4. Functional requirements
+
+### 4.1 Storefront dan katalog
+
+- **FR-CAT-01:** Homepage menampilkan identitas SÉLOR dan konten katalog dari
+  database. Tidak ada harga/stok/produk palsu di Blade.
+- **FR-CAT-02:** Kategori, produk aktif, varian aktif, dan gambar dapat dibrowse
+  dengan pagination; filter kategori dan pencarian menghasilkan state URL yang
+  dapat dibagikan bila layak.
+- **FR-CAT-03:** Detail produk menampilkan deskripsi, gambar, harga/price range,
+  pilihan varian, stok/availability, serta state tidak tersedia.
+- **FR-CAT-04:** Hanya produk yang dipublikasikan dan varian yang aktif tersedia
+  bagi customer.
+- **FR-CAT-05:** Gambar memakai alt text, ukuran responsif, fallback lokal, dan
+  tidak menyebabkan broken image.
+- **FR-CAT-06:** Search/filter tervalidasi, dibatasi panjang dan rate-nya.
+
+### 4.2 Identitas dan akun customer
+
+- **FR-ID-01:** Customer dapat daftar, login, logout, reset password dan
+  memverifikasi email sesuai kebijakan rilis.
+- **FR-ID-02:** Customer wajib login untuk menambah cart persisten dan checkout;
+  tidak ada guest checkout.
+- **FR-ID-03:** Customer dapat mengelola profil dan alamat miliknya sendiri.
+- **FR-ID-04:** Admin area memerlukan authentication dan role/permission yang
+  sesuai. Akses langsung ke route/resource lain harus ditolak.
+- **FR-ID-05:** Session dirotasi setelah autentikasi; operasi perubahan sensitif
+  meminta re-authentication bila diperlukan.
+
+### 4.3 Cart
+
+- **FR-CART-01:** Customer dapat menambah, mengubah kuantitas, dan menghapus
+  varian pada cart miliknya.
+- **FR-CART-02:** Setiap mutasi cart memeriksa varian aktif, batas kuantitas,
+  dan ketersediaan saat ini.
+- **FR-CART-03:** Harga yang tersimpan pada cart bukan sumber kebenaran checkout;
+  server menghitung ulang harga dan promosi.
+- **FR-CART-04:** Jika harga atau stok berubah, customer melihat perubahan dan
+  harus meninjau ulang sebelum checkout.
+
+### 4.4 Checkout dan order
+
+- **FR-ORD-01:** Checkout hanya untuk customer login dan cart valid non-kosong.
+- **FR-ORD-02:** Customer memilih/mengonfirmasi alamat dan metode/layanan
+  pengiriman yang tersedia untuk tujuan tersebut.
+- **FR-ORD-03:** Server menghitung subtotal, discount, ongkir, pajak bila
+  disetujui, dan total; client tidak dapat mengoverride nilai finansial.
+- **FR-ORD-04:** Sebelum membuat order, sistem memvalidasi ulang harga,
+  eligibility kupon (jika aktif), alamat, quote shipping, dan stok.
+- **FR-ORD-05:** Order menyimpan snapshot nama/varian/SKU/harga/kuantitas,
+  alamat, biaya, dan total ketika dibuat. Perubahan katalog tidak mengubah
+  riwayat transaksi.
+- **FR-ORD-06:** Pembuatan order, order item, reservasi stok, dan idempotency
+  record berjalan dalam transaksi database.
+- **FR-ORD-07:** Customer dapat melihat daftar dan detail order milik sendiri
+  tanpa mengakses order customer lain.
+
+### 4.5 Pembayaran
+
+- **FR-PAY-01:** Payment dibuat lewat adapter provider yang dipilih setelah
+  keputusan bisnis; secret provider hanya berada di server/environment.
+- **FR-PAY-02:** Checkout menyediakan referensi/idempotency agar retry jaringan
+  tidak menciptakan order ganda.
+- **FR-PAY-03:** Status pembayaran diperbarui dari response provider yang
+  diverifikasi dan webhook, bukan redirect/browser callback saja.
+- **FR-PAY-04:** Webhook memverifikasi signature dan identitas transaksi,
+  menolak payload tidak valid, serta memproses event idempotently.
+- **FR-PAY-05:** Webhook yang sah tidak ditolak oleh limiter login/checkout;
+  gunakan signature verification, provider-specific controls, payload limits,
+  dedupe, observability, dan limiter khusus hanya bila tidak mengganggu retry.
+- **FR-PAY-06:** Payment timeout/failure/late success memiliki aturan eksplisit
+  dan dapat direkonsiliasi. Jangan menandai order lunas dari input customer.
+
+### 4.6 Inventory
+
+- **FR-INV-01:** Stok tersedia bersumber dari varian dan tidak boleh kurang dari
+  nol.
+- **FR-INV-02:** Checkout mengunci baris varian dan membuat reservasi atomik
+  dengan masa berlaku yang dikonfigurasi.
+- **FR-INV-03:** Pembayaran sukses mengubah reservasi menjadi penjualan; order
+  expired/cancelled melepaskan reservasi satu kali.
+- **FR-INV-04:** Setiap perubahan stok/reservasi dicatat pada ledger dengan
+  actor/reason/reference yang dapat ditelusuri.
+- **FR-INV-05:** Perubahan manual oleh admin divalidasi permission dan alasan.
+
+### 4.7 Pengiriman dan pemenuhan
+
+- **FR-SHIP-01:** Ongkir/layanan diminta melalui shipping adapter dengan alamat,
+  berat/dimensi yang tersedia, dan pilihan service.
+- **FR-SHIP-02:** Quote memiliki validity/expiry dari provider jika tersedia;
+  checkout menguji ulang quote sebelum membuat order.
+- **FR-SHIP-03:** Shipment dibuat setelah order berstatus pembayaran sah dan
+  operator/otomasi memulai fulfillment.
+- **FR-SHIP-04:** Tracking disimpan sebagai snapshot/reference provider dan
+  status internal dinormalisasi. Provider tidak dipilih pada dokumen ini.
+- **FR-SHIP-05:** Admin dapat meninjau order, konfirmasi proses/pick-pack,
+  membuat shipment, dan menangani kegagalan/cancel sesuai aturan.
+
+### 4.8 Admin, konten dan laporan
+
+- **FR-ADM-01:** CRUD kategori, produk, gambar dan varian hanya oleh role yang
+  diizinkan.
+- **FR-ADM-02:** Penghapusan produk yang punya histori transaksi tidak merusak
+  order-item snapshot; gunakan archive/soft delete sesuai relasi.
+- **FR-ADM-03:** Dashboard menghitung data dari database. Grafik hanya dibuat
+  bila keputusan operasional dan data memadai.
+- **FR-ADM-04:** Order, payment, shipment, inventory adjustment, role change,
+  dan aksi sensitif memiliki audit trail.
+- **FR-ADM-05:** Tampilkan feedback berhasil/gagal dan error field-level tanpa
+  membocorkan stack trace atau provider secret.
+
+## 5. Status transaksi dan aturan bisnis
+
+Status authoritative dan transisi normatif didokumentasikan di
+[BUSINESS_FLOW.md](./BUSINESS_FLOW.md); storage dan relasi di
+[DATABASE_DESIGN.md](./DATABASE_DESIGN.md).
+
+| Entitas | Status baseline |
+|---|---|
+| Order | `pending_payment`, `confirmed`, `processing`, `shipped`, `completed`, `cancelled`, `expired`, `payment_review` |
+| Payment | `pending`, `paid`, `failed`, `expired`, `cancelled`, `refund_pending`, `refunded`, `partially_refunded` |
+| Shipment | `pending`, `ready`, `in_transit`, `delivered`, `failed`, `returned`, `cancelled` |
+
+Status order, payment dan shipment adalah state terpisah; jangan menyimpulkan
+shipment delivered hanya dari order completed atau payment paid.
+
+### Aturan inti
+
+1. Semua uang disimpan sebagai decimal dengan currency eksplisit (`IDR` untuk
+   baseline). Perhitungan menggunakan aturan pembulatan yang tunggal dan diuji.
+2. Harga authoritative dari server. Perubahan harga setelah cart dibuat
+   ditampilkan kembali sebelum order dibuat.
+3. Satu order mengandung satu snapshot alamat dan item pada saat transaksi.
+4. Stok divalidasi dan direservasi pada pembuatan order menggunakan row lock;
+   stok fisik dikurangi saat pembayaran dikonfirmasi. Definisi reservasi dan
+   expiry harus dikonfigurasi sebelum transaksi produksi.
+5. Callback browser tidak membuktikan pembayaran. Webhook/rekonsiliasi server
+   yang terverifikasi menentukan status.
+6. Order yang sudah paid tidak expired otomatis. Pembatalan paid memerlukan
+   aturan refund dan audit; aturan final TBD.
+7. Peristiwa provider dapat duplikat, tidak berurutan, atau terlambat. Transition
+   harus memvalidasi state saat ini dan menjaga data finansial konsisten.
+8. Hard delete dilarang untuk user/order/payment/inventory yang dibutuhkan
+   historis atau audit; gunakan soft-delete/archive dan snapshot.
+9. Promosi/kupon hanya aktif setelah aturan, stackability, expiry, usage limit,
+   dan kasus refund disetujui.
+10. Tidak menampilkan alamat/kontak kebijakan fiktif.
+
+## 6. Feature prioritization
+
+### MVP — jalur pembelian yang dapat dioperasikan
+
+MVP dianggap complete setelah alur browse → login → varian → cart → quote
+shipping → order → payment sandbox/production-approved → webhook → fulfillment
+manual → tracking status dasar berhasil diuji. Rilis payment produksi tetap
+tergantung persetujuan komersial dan deployment checklist.
+
+- Catalog product/variant/image/category, pagination, search/filter.
+- Customer registration, login, reset password; verifikasi email sesuai
+  kebijakan keamanan/operasional yang disepakati.
+- Alamat customer ownership-scoped.
+- Cart persisten account-only.
+- Checkout dengan server calculation, inventory reservation/expiry, order
+  snapshots dan idempotency.
+- Satu payment gateway setelah provider dipilih; sandbox dan signature webhook.
+- Satu shipping aggregator setelah provider dipilih, atau proses manual yang
+  secara eksplisit didokumentasikan jika aggregator belum siap.
+- Admin catalog + order/payment/shipment operations dan audit minimal.
+- Logging, queue, backup, monitoring operasional dasar, security dan testing.
+
+### Pengembangan lanjutan
+
+- Kupon/promo yang terdefinisi, pembatalan/refund workflow, return/exchange,
+  shipment label/tracking otomatis, email transactional, laporan penjualan,
+  admin role terpisah, bulk import/export, SEO produk lanjutan, cache/CDN.
+- Multi-provider failover hanya setelah adapter pertama dan reconciliation stabil.
+
+### Opsional
+
+- Wishlist, review/rating terverifikasi, loyalty points, rekomendasi,
+  multi-warehouse, gift card, multi-currency, aplikasi mobile, marketplace.
+- Chart.js dashboard bila pertanyaan bisnis dan volume data membenarkan.
+
+## 7. Non-functional requirements
+
+### 7.1 Security
+
+- **Authentication/authorization:** Laravel authentication; policy/gate per
+  resource dan operasi; deny-by-default pada admin; customer ownership check
+  pada setiap endpoint/query.
+- **Password/session:** Laravel hashing (Argon2id/bcrypt sesuai deployment),
+  reset token aman, session ID regenerate setelah login/perubahan privilege,
+  logout invalidates session dan token; production cookie Secure, HttpOnly,
+  SameSite sesuai flow, TLS wajib.
+- **CSRF/XSS/SQLi:** CSRF pada form state-changing; Blade escaping default,
+  sanitasi hanya jika rich text diperkenalkan; Eloquent parameter binding;
+  raw expression harus direview.
+- **Mass assignment:** `$fillable`/DTO allowlist dan validated input saja;
+  jangan `request()->all()` untuk persistensi.
+- **File upload:** allowlist format/ukuran, verifikasi MIME/content, random
+  storage key, jangan menerima executable, public/private disk sesuai kebutuhan,
+  otorisasi download private, hapus/retensi tanpa menghapus file yang direferensikan.
+- **Business integrity:** server hitung harga, discount, ongkir, pajak dan total;
+  validasi currency/provider amount/reference; lock stok; jangan percaya field
+  status maupun total client.
+- **Webhook:** signature verification mengikuti provider, timestamp/replay
+  control bila tersedia, event unique key, idempotent handler, minimal data,
+  log redaction dan manual reconciliation.
+- **Secrets/transport:** `.env`/secret manager, rotasi credentials, HTTPS,
+  security headers (CSP disesuaikan Vite/assets, HSTS di HTTPS, frame/content
+  type/referrer protections), least-privilege DB credentials.
+- **Audit/privacy:** audit aksi admin sensitif, akses data customer terbatas,
+  retention dan hak penghapusan mengikuti kebijakan/privacy law yang berlaku;
+  aturan legal final perlu konfirmasi.
+
+### 7.2 Rate limiting
+
+Baseline awal; sesuaikan setelah ada data trafik, risiko fraud, dan karakter
+provider. Gunakan middleware bernama/konfigurasi terpusat, bukan limiter global
+yang tanpa sengaja memblokir integrasi.
+
+| Endpoint/aktivitas | Baseline |
+|---|---:|
+| Login | 5 attempts/minute |
+| Registration | 3 requests/minute |
+| Forgot password | 3 requests/minute |
+| Email verification resend | 3 requests/minute |
+| Product search | 60 requests/minute |
+| Cart operations | 30 requests/minute |
+| Checkout | 5 requests/minute |
+| Shipping rate request | 20 requests/minute |
+| Coupon validation | 10 requests/minute |
+| Sensitive admin actions | 30 requests/minute |
+
+Gunakan key berdasarkan **IP** untuk visitor/login/pre-auth; **user ID** untuk
+aksi account setelah login; pada operasi berisiko gunakan kombinasi `user ID +
+IP` atau `IP + normalized identifier` (misalnya email hash) untuk membatasi
+rotasi salah satu dimensi. Jangan menyimpan email mentah sebagai rate-limit key.
+Pertimbangkan shared cache di multi-instance deployment agar limit konsisten.
+Login harus memberi error generik dan mencegah enumeration. Hindari limiter
+berbasis user saja yang memungkinkan penyerang mengunci akun korban.
+
+**Payment webhook bukan endpoint customer:** signature verification, event
+dedupe/idempotency, payload size limit, network/provider controls jika tersedia,
+monitoring, dan retry yang aman adalah kontrol utama. Jangan menerapkan limiter
+login/checkout. Provider retry sah harus diterima; bila perlu limiter khusus,
+nilainya dan burst handling disepakati per provider dan tidak membuang event.
+
+### 7.3 Performance
+
+- Index foreign keys, unique identifiers, status/date query patterns dan
+  lookup provider; verifikasi dengan `EXPLAIN` terhadap query aktual.
+- Eager load kategori/varian/gambar yang dipakai; cegah N+1.
+- Paginate katalog dan admin; batasi parameter sort/filter.
+- Optimasi gambar (format/resolusi/compression/thumbnail) dan lazy-load media
+  di bawah fold; jangan memuat gambar full-resolution untuk thumbnail.
+- Cache kategori dan product listing terpublikasi dengan invalidation saat admin
+  mengubah data. Jangan cache final cart/stock/payment sebagai kebenaran.
+- Queue email, webhook follow-up, image processing, tracking polling dan laporan
+  berat. Proses checkout/stock transaction tetap sinkron seperlunya dan singkat.
+- Vite production build, minifikasi, cache headers untuk fingerprinted assets.
+- Test responsive performance pada mobile; target Core Web Vitals final diukur
+  setelah deployment nyata. Jangan mengarang SLO sebelum baseline.
+
+### 7.4 Reliability
+
+- Gunakan DB transaction dan lock baris variant saat reserve/finalize/release.
+- Cegah overselling dengan availability check dan conditional state transitions.
+- Payment/order/event/idempotency keys disimpan dengan unique constraint.
+- Webhook retry aman, job attempts/backoff/timeout terkonfigurasi, failed jobs
+  dipantau dan dapat di-replay setelah diagnosis.
+- Scheduler menutup order/reservation yang expired secara idempotent.
+- Rekonsiliasi berkala mencocokkan status gateway, order lokal, shipment dan
+  ledger; discrepancy membuat alert/ticket, tidak diubah diam-diam.
+- Backup terenkripsi dan restore drill; RPO/RTO final TBD.
+
+### 7.5 Maintainability
+
+- Form Request untuk validasi input; Policy/Middleware untuk otorisasi.
+- Service/use-case layer untuk transaksi lintas model dan business rules.
+- Provider contracts dan adapter; mapping status eksternal terisolasi.
+- Modular boundaries, naming dan status transitions konsisten dengan dokumen.
+- Hindari controller gemuk dan query di Blade; gunakan Eloquent.
+- Schema perubahan incremental dan backward-compatible bila deployment rolling.
+
+### 7.6 Testing & operations
+
+- Unit tests untuk money calculation, state transition, inventory availability
+  dan provider mapping.
+- Feature tests untuk account, cart, checkout, order ownership dan admin role.
+- Authorization tests: role salah, user lain, ID tampering dan inactive record.
+- Sandbox tests payment/shipping; signature valid/tidak valid, duplicate,
+  out-of-order, retry dan amount mismatch.
+- Inventory concurrency tests menggunakan MySQL/config setara production;
+  SQLite test saja tidak cukup membuktikan row-lock behavior.
+- Queue failed-job/retry, scheduled expiry dan order reconciliation tests.
+- Production log/monitoring, alert webhook failure, queue backlog, payment
+  mismatch, oversell attempt dan disk/storage failure.
+- Backup, restore drill dan deployment checklist wajib sebelum launch.
+
+## 8. Error handling
+
+| Kondisi | Perilaku |
+|---|---|
+| Validasi gagal | Tampilkan error dekat field, pertahankan input aman, jangan simpan sebagian |
+| Stok tidak cukup | Tolak pembuatan order/quantity, beri opsi refresh; jangan buat payment |
+| Harga/quote berubah | Tampilkan total terbaru dan minta customer mengonfirmasi ulang |
+| Payment provider timeout | Pertahankan status pending dengan reference/idempotency; cek status provider sebelum retry/create baru |
+| Webhook signature invalid | Tolak, log metadata yang tidak sensitif, alert jika berulang; tidak mengubah transaksi |
+| Webhook duplicate | Return acknowledgement sesuai kontrak provider tanpa menggandakan efek |
+| Provider event late/conflict | Catat, masuk rekonsiliasi/payment_review; jangan fulfill otomatis |
+| Shipping quote/booking gagal | Jangan klaim order terkirim; beri status operasional dan jalur retry/manual |
+| Unauthorized/ownership mismatch | Deny, respons aman tanpa membocorkan keberadaan record bila perlu |
+| Unexpected exception | Log correlation ID, tampilkan pesan generik, jangan expose stack trace/secrets |
+
+## 9. Acceptance criteria
+
+### MVP release gate
+
+- Catalog, category, product, variant, dan image hanya menampilkan data aktif
+  yang tervalidasi; pagination/search/filter berfungsi.
+- Registration/login/reset, account-only checkout, session security, role
+  protection dan resource ownership diuji.
+- Customer tidak bisa mengubah harga, stok, total, payment status, atau order milik orang lain melalui request client.
+- Checkout membuat tepat satu order untuk idempotency key; snapshot harga dan
+  alamat tersimpan; concurrency tidak membuat stok negatif/oversold.
+- Payment sandbox end-to-end termasuk signature webhook, duplicate/retry,
+  failure, expiry dan rekonsiliasi diuji.
+- Shipping quote/fulfillment mengikuti adapter; jika manual, alur manual
+  terdokumentasi dan tidak mengklaim integrasi otomatis.
+- Admin dapat melakukan operasi sesuai permission dan semua aksi sensitif
+  diaudit.
+- Backup/restore diuji, queue failure dimonitor, deployment checklist selesai.
+- Design responsive/accessibility mengikuti [Design System.md](./Design%20System.md).
+
+### Acceptance tiap perubahan
+
+Setiap fitur harus memiliki Form Request/policy bila relevan, test happy path dan
+failure path, migration rollback/forward check, log/error yang jelas, dan
+komponen responsive/accessibility yang sesuai.
+
+---
+
+**Referensi:** [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md),
+[DATABASE_DESIGN.md](./DATABASE_DESIGN.md),
+[BUSINESS_FLOW.md](./BUSINESS_FLOW.md),
+[IMPLEMENTATION_ROADMAP.md](./IMPLEMENTATION_ROADMAP.md).

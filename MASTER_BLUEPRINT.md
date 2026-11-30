@@ -1,0 +1,275 @@
+# SÉLOR — Master Blueprint
+
+> **Dokumen acuan tertinggi proyek.** Jika keputusan dokumen turunan berbeda
+> dengan dokumen ini, gunakan dokumen ini sebagai sumber kebenaran dan perbarui
+> dokumen yang bertentangan sebelum implementasi.
+
+| Atribut | Keputusan |
+|---|---|
+| Brand | SÉLOR |
+| Tagline | Defined by Simplicity. |
+| Bisnis | Fashion e-commerce untuk pasar Indonesia |
+| Arsitektur | Laravel 12 modular monolith |
+| Backend dan ORM | PHP, Laravel 12, Eloquent |
+| Database | MySQL |
+| UI | Laravel Blade, Tailwind CSS, Alpine.js |
+| Asset build | Vite |
+| Ikon | Lucide Icons |
+| Strategi | Implementasi bertahap, MVP terlebih dahulu |
+| Checkout | Akun customer wajib login |
+| Pembayaran | Payment gateway melalui adapter; provider TBD |
+| Pengiriman | Shipping aggregator melalui adapter; provider TBD |
+| Status dokumen | Baseline target; provider, kebijakan komersial, dan beberapa aturan operasional tetap TBD |
+
+## 1. Visi dan tujuan
+
+SÉLOR berkembang dari katalog fashion menjadi toko online yang dapat
+dioperasikan: customer dapat menemukan produk, memilih varian, membuat akun,
+checkout, membayar, dan melacak pengiriman; tim SÉLOR dapat mengelola katalog,
+stok, order, dan layanan pelanggan dari area admin.
+
+### Tujuan bisnis
+
+1. Menyediakan pengalaman belanja yang terpercaya dan mudah dipakai di Indonesia.
+2. Menjaga identitas visual Quiet Luxury × Korean Minimalism × Modern Editorial
+   tanpa mengorbankan kejelasan harga, stok, ongkir, dan status pesanan.
+3. Membuat katalog, transaksi, pembayaran, dan pengiriman bersumber dari data
+   server yang dapat diaudit.
+4. Memulai dari jalur pembelian end-to-end yang kecil, lalu menambah kemampuan
+   berdasarkan kebutuhan dan bukti operasional.
+5. Menghindari ketergantungan pada satu payment gateway atau shipping aggregator.
+
+## 2. Positioning dan audiens
+
+**Positioning:** SÉLOR adalah brand fashion unisex kontemporer yang menyajikan
+wardrobe essentials dengan presentasi terkurasi, tenang, dan editorial.
+
+**Audiens utama:** pembeli fashion di Indonesia yang menghargai siluet
+minimalis, kemudahan memadukan pakaian, foto yang informatif, dan checkout yang
+jelas di perangkat mobile. Segmentasi usia, rentang harga final, persona
+terukur, dan klaim material belum ditetapkan; jangan mengarangnya.
+
+**Model bisnis baseline:** direct-to-consumer melalui storefront SÉLOR. Produk
+dijual berdasarkan varian dan harga yang disetujui admin. Order dibayar melalui
+gateway dan dikirim melalui aggregator/layanan yang kelak dipilih. Kebijakan
+retur, pajak, promosi, wilayah layanan, dan SLA operasional adalah TBD sampai
+pemilik bisnis mengonfirmasi.
+
+## 3. Prinsip produk
+
+- **Trust first:** harga, stok, ongkir, identitas merchant, syarat transaksi,
+  dan status order transparan sebelum customer membayar.
+- **Server is authoritative:** client hanya mengirim pilihan/kuantitas; server
+  memuat ulang harga, promo, ongkir, hak akses, dan ketersediaan stok.
+- **No silent financial state:** pembayaran yang terlambat, konflik stok,
+  kegagalan provider, atau refund perlu status dan jalur rekonsiliasi eksplisit.
+- **Small vertical slices:** bangun, uji, dan rilis alur nyata per fase.
+- **No invented claims/data:** jangan menampilkan rating, stok, penjualan,
+  kebijakan, material, atau kontak yang tidak bersumber dari data terverifikasi.
+- **Maintainable by default:** validasi, policy, service, provider adapter,
+  logging, dan tes ditempatkan pada tanggung jawab yang tepat.
+
+## 4. Technology stack
+
+| Area | Keputusan dan batasan |
+|---|---|
+| Runtime | PHP yang didukung Laravel 12; kompatibilitas diuji pada versi PHP deployment yang dipilih |
+| Application | Laravel 12, modular monolith, MVC dengan domain modules |
+| Persistence | MySQL dan Eloquent; skema berkembang melalui migration |
+| Web UI | Blade server-rendered, Tailwind CSS, Alpine.js |
+| Build | Vite |
+| Icons | Lucide Icons; penggunaan paket/aset harus mengikuti lisensi dan cara integrasi yang disetujui |
+| Charts | Chart.js hanya jika kebutuhan laporan memerlukannya; bukan dependency default |
+| Queue/cache | Laravel queue/cache abstraction; production driver dan infrastructure TBD |
+| Payment/shipping | Provider-agnostic contracts/adapters; tidak ada provider yang dipilih |
+| Testing | PHPUnit/Pest mengikuti baseline repository; feature, unit, authorization, concurrency, provider sandbox |
+
+**Kondisi repository saat blueprint dibuat:** project yang diperiksa adalah
+Laravel 12 dengan storefront katalog, admin session login, CRUD produk/kategori,
+MySQL/Laragon lokal, Tailwind CSS 4 dan Vite. `composer.json` belum mencantumkan
+Alpine.js atau Chart.js; `package.json` yang diperiksa juga belum mencantumkan
+Lucide Icons. Ini adalah kondisi saat audit dokumentasi, bukan persetujuan untuk
+menambah dependency sekarang. Verifikasi ulang manifest dan source sebelum
+pekerjaan implementasi; siapkan keputusan instalasi/integrasi dalam task fase
+yang relevan. Belum ada customer account, cart, checkout, payment, shipment, atau
+inventory variant dalam skema saat ini.
+
+## 5. Arsitektur sistem
+
+```mermaid
+flowchart LR
+    Browser[Customer / Admin Browser]
+    Web[Laravel Web Layer<br/>Routes, Middleware, Form Requests]
+    Modules[Domain Modules<br/>Catalog, Identity, Cart, Checkout,<br/>Payments, Fulfillment, Admin]
+    DB[(MySQL)]
+    Queue[Queue / Scheduled Jobs]
+    Payment[Payment Gateway<br/>provider TBD]
+    Shipping[Shipping Aggregator<br/>provider TBD]
+    Mail[Email / Notification Provider<br/>TBD]
+    Storage[Private / Public Object Storage<br/>driver TBD]
+
+    Browser --> Web
+    Web --> Modules
+    Modules --> DB
+    Modules --> Queue
+    Modules --> Payment
+    Modules --> Shipping
+    Queue --> Payment
+    Queue --> Shipping
+    Queue --> Mail
+    Modules --> Storage
+    Payment -->|signed webhook| Web
+```
+
+Laravel tetap satu deployable application dan satu domain transaksi database.
+Modul adalah batas tanggung jawab kode, bukan microservice. Modul berkomunikasi
+melalui service/contract yang jelas; jangan membuat HTTP call internal antar
+modul.
+
+### Organisasi modul
+
+Lokasi final mengikuti konvensi repository dan dapat berupa subnamespace
+`app/Domain` atau struktur modular setara:
+
+| Modul | Tanggung jawab |
+|---|---|
+| Identity & Access | Akun, autentikasi, verifikasi, role/permission, alamat, policy |
+| Catalog | Kategori, produk, varian, gambar, pencarian, status publikasi |
+| Inventory | Stok fisik, reservasi, ledger pergerakan, penguncian dan rekonsiliasi |
+| Cart | Keranjang milik customer, item varian, validasi ketersediaan |
+| Checkout & Orders | Kalkulasi server, alamat snapshot, order dan order-item snapshot |
+| Payments | Payment lifecycle, gateway contracts/adapters, webhook inbox/idempotency |
+| Fulfillment | Quote, shipment, label jika tersedia, tracking, status pengiriman |
+| Promotions | Kupon dan redemption; fase lanjutan setelah aturan disetujui |
+| Admin & Reporting | UI operasional, policy, audit, ringkasan berdasarkan data nyata |
+| Shared | Money/currency helpers, clocks, IDs, logging conventions; hindari dumping ground |
+
+### Lapisan aplikasi
+
+1. **HTTP:** routes tipis, middleware, authentication, rate limiting, Form
+   Requests, authorization sebelum perubahan.
+2. **Application/domain services:** use case transaksi seperti `CreateOrder`,
+   `ConfirmPayment`, `ExpireOrder`, `ReserveInventory`, dan orchestration provider.
+3. **Models/repositories:** Eloquent untuk relasi dan persistence; query kompleks
+   memiliki pemilik yang jelas dan diuji.
+4. **Adapters:** gateway, aggregator, email dan storage di belakang contract agar
+   provider dapat diganti tanpa mengubah business rules.
+5. **Jobs/events:** operasi asynchronous yang dapat diulang dengan aman,
+   idempotency key, backoff, timeout, dan failed-job handling.
+
+Tidak perlu menambah repository abstraction untuk setiap model secara otomatis.
+Gunakan abstraction ketika ada batas integrasi, variasi provider, atau kebutuhan
+test yang nyata.
+
+## 6. External integrations
+
+| Integrasi | Pola | Belum diputuskan |
+|---|---|---|
+| Payment gateway | `PaymentGateway` contract; create/expire/refund bila provider mendukung; webhook verification dan normalisasi event | Provider, metode pembayaran, biaya, settlement, refund SLA, sandbox credentials |
+| Shipping aggregator | `ShippingProvider` contract; serviceability, quote, booking/cancel bila tersedia, tracking | Provider, kurir, cakupan, dimensi/berat, tarif, SLA, biaya |
+| Email | Laravel Notifications/Mail di belakang konfigurasi environment | SMTP/provider, template, domain pengirim |
+| Media storage | Laravel Filesystem disk; optimasi gambar dan private/public access sesuai use case | Local vs object storage/CDN dan retensi |
+
+Midtrans, Xendit, Biteship, atau provider lain hanya kandidat, bukan pilihan
+arsitektur yang telah dikonfirmasi. Adapter harus memetakan respons eksternal
+menjadi status domain internal; jangan menyebarkan nama/status provider ke
+seluruh aplikasi.
+
+## 7. Security architecture
+
+- Customer wajib terautentikasi sebelum cart tersimpan di akun dan checkout.
+- Role-based access control untuk customer, admin, dan role operasional tambahan
+  yang kelak disetujui. Terapkan Laravel policies/gates dan middleware, bukan
+  sekadar menyembunyikan tombol.
+- Password menggunakan Laravel hashing; login, reset, verifikasi, session cookie,
+  CSRF, output escaping Blade, dan Form Request mengikuti mekanisme framework.
+- Database query menggunakan Eloquent/query builder bindings; hindari raw SQL
+  terinterpolasi. Gunakan `$fillable`/`$guarded` secara eksplisit.
+- Semua resource customer divalidasi ownership-nya di server.
+- File upload dibatasi format, ukuran, MIME/content, nama path acak, disk dan
+  akses yang sesuai; jangan percaya ekstensi atau nama dari client.
+- HTTPS wajib di production; secrets hanya environment/secret manager, bukan
+  repository atau log. Tambahkan security headers dan cookie flags.
+- Payment callback memverifikasi signature sesuai provider, membatasi ukuran
+  payload, mencatat event unik, dan memproses event idempotently. Jangan memakai
+  login/checkout throttle sebagai proteksi webhook.
+- Harga, discount, tax, shipping, total, status pembayaran, dan stok dihitung
+  atau dikonfirmasi server-side.
+- Audit perubahan admin yang sensitif; redaksi credential, payment secrets,
+  token, dan data personal dari log.
+
+Detail yang mengikat implementasi tercantum di [PRD.md](./PRD.md),
+[DATABASE_DESIGN.md](./DATABASE_DESIGN.md), dan [BUSINESS_FLOW.md](./BUSINESS_FLOW.md).
+
+## 8. Scalability, reliability, operations
+
+Mulai dengan satu aplikasi dan MySQL yang terkelola baik. Scale vertically dan
+optimalkan query sebelum memecah layanan. Tambahkan cache untuk data katalog
+yang aman di-cache, queue untuk webhook/notifications/rekonsiliasi, object
+storage/CDN untuk media jika volume memerlukannya, serta read replicas hanya
+setelah pengukuran membenarkan. Cache tidak boleh menjadi sumber kebenaran stok
+atau status transaksi.
+
+Reliability baseline:
+
+- transaksi database untuk order, reservasi, pembayaran, stok, kupon, dan
+  shipment transitions;
+- `SELECT ... FOR UPDATE`/mekanisme locking untuk varian yang diperebutkan;
+- unique idempotency constraints untuk request dan event eksternal;
+- retry terbatas dengan exponential backoff; job gagal masuk failed jobs dan
+  dapat dipantau;
+- scheduler untuk kedaluwarsa reservasi/payment dan reconciliation;
+- backup database rutin terenkripsi, retensi dan uji restore berkala;
+- log terstruktur, alert untuk webhook/job gagal, order tak sinkron, dan
+  inventory anomaly. Target RPO/RTO, observability vendor, serta retensi final TBD.
+
+## 9. Development principles
+
+1. Baca blueprint dan dokumen terkait sebelum mengubah domain yang bersangkutan.
+2. Periksa source, migration, manifest, dan tes aktual; jangan menganggap roadmap
+   sebagai bukti fitur telah tersedia.
+3. Buat perubahan terkecil yang memenuhi acceptance criteria satu fase.
+4. Validasi request dengan Form Request, business rule di service, otorisasi
+   dengan policy, dan relasi/data dengan constraint DB.
+5. Tambahkan tes untuk sukses, gagal, boundary, ownership, replay, dan konkurensi
+   yang relevan.
+6. Jangan memperkenalkan package/provider, klaim brand, atau kebijakan bisnis
+   tanpa alasan dan persetujuan.
+7. Dokumentasikan perubahan status, schema, provider dan deployment bersama
+   implementasinya.
+8. Tidak ada pembayaran produksi sebelum sandbox, webhook, rekonsiliasi,
+   legal/commercial terms, dan prosedur operasional diverifikasi.
+
+## 10. Peta dokumen
+
+| Dokumen | Fungsi |
+|---|---|
+| [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) | Prinsip tertinggi, visi, stack, arsitektur, batas keputusan |
+| [PRD.md](./PRD.md) | Kebutuhan pengguna, fitur, aturan bisnis, NFR dan acceptance criteria |
+| [Design System.md](./Design%20System.md) | Identitas visual, komponen, responsive/accessibility, Tailwind guidance |
+| [DATABASE_DESIGN.md](./DATABASE_DESIGN.md) | ERD, tabel, constraint, indexing dan konsistensi transaksi |
+| [BUSINESS_FLOW.md](./BUSINESS_FLOW.md) | Alur end-to-end, status, failure dan edge case |
+| [IMPLEMENTATION_ROADMAP.md](./IMPLEMENTATION_ROADMAP.md) | Dependency, urutan fase, output dan gerbang pengujian |
+
+**Aturan konsistensi:** keputusan tetap pada blueprint; kebutuhan produk di PRD;
+model status/schema dalam database design; alur transisi pada business flow;
+urutan pengerjaan pada roadmap. Jika implementasi memerlukan perubahan, perbarui
+semua dokumen terdampak dalam perubahan yang sama.
+
+## 11. TBD yang memerlukan keputusan pemilik
+
+- Payment gateway, metode pembayaran, mata uang selain IDR (jika ada), fee,
+  refund/chargeback dan batas waktu pembayaran.
+- Shipping aggregator, layanan/kurir, asal kirim, berat/dimensi, area layanan,
+  aturan ongkir dan SLA.
+- Kebijakan pembatalan, retur, penukaran, refund, privasi dan syarat transaksi.
+- Definisi stok rendah, masa reservasi, batas kuantitas, dan prosedur stock count.
+- Pajak, kupon, diskon stackability, free shipping, dan pembulatan harga.
+- Provider email, media storage/CDN, monitoring, retention, RPO/RTO dan hosting.
+- Persona/segmen, product claims/material, kanal customer support, dan konten legal.
+
+Jangan menjadikan contoh nilai di dokumen turunan sebagai kebijakan bisnis final.
+
+---
+
+**SÉLOR — Defined by Simplicity.**
