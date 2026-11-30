@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -23,7 +22,7 @@ class ProductManagementTest extends TestCase
             'slug' => 'essentials',
         ]);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->createAdminUser())
             ->post(route('admin.products.store'), [
                 'category_id' => $category->id,
                 'name' => 'Essential Oversized Tee',
@@ -49,7 +48,7 @@ class ProductManagementTest extends TestCase
 
     public function test_product_requires_an_existing_category(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->createAdminUser())
             ->post(route('admin.products.store'), [
                 'category_id' => 999,
                 'name' => 'Essential Tee',
@@ -60,6 +59,37 @@ class ProductManagementTest extends TestCase
                 'color' => 'Ivory',
             ])
             ->assertSessionHasErrors('category_id');
+
+        $this->assertDatabaseCount('products', 0);
+    }
+
+    public function test_product_image_upload_rejects_non_images_and_files_over_two_megabytes(): void
+    {
+        $category = Category::query()->create([
+            'name' => 'Essentials',
+            'slug' => 'essentials',
+        ]);
+        $payload = [
+            'category_id' => $category->id,
+            'name' => 'Essential Tee',
+            'description' => 'A relaxed everyday tee.',
+            'price' => 189000,
+            'stock' => 12,
+            'size' => 'S, M, L',
+            'color' => 'Ivory',
+        ];
+
+        $this->actingAs($this->createAdminUser())
+            ->post(route('admin.products.store'), [
+                ...$payload,
+                'image' => UploadedFile::fake()->create('payload.php', 10, 'application/x-php'),
+            ])
+            ->assertSessionHasErrors('image');
+
+        $this->post(route('admin.products.store'), [
+            ...$payload,
+            'image' => UploadedFile::fake()->image('oversized.jpg')->size(2049),
+        ])->assertSessionHasErrors('image');
 
         $this->assertDatabaseCount('products', 0);
     }
@@ -77,7 +107,7 @@ class ProductManagementTest extends TestCase
         $first = Product::query()->create($this->productAttributes($category, 'first'));
         Product::query()->create($this->productAttributes($category, 'second'));
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->createAdminUser())
             ->delete(route('admin.products.destroy', $first))
             ->assertRedirect(route('admin.products.index'));
 

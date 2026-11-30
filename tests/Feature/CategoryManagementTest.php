@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -14,7 +13,7 @@ class CategoryManagementTest extends TestCase
 
     public function test_admin_can_create_a_category(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->createAdminUser())
             ->post(route('admin.categories.store'), [
                 'name' => 'Essentials',
                 'slug' => 'essentials',
@@ -36,7 +35,7 @@ class CategoryManagementTest extends TestCase
             'slug' => 'essentials',
         ]);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->createAdminUser())
             ->post(route('admin.categories.store'), [
                 'name' => 'Another Essentials',
                 'slug' => $category->slug,
@@ -63,7 +62,7 @@ class CategoryManagementTest extends TestCase
             'color' => 'Ivory',
         ]);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->createAdminUser())
             ->delete(route('admin.categories.destroy', $category))
             ->assertSessionHasErrors('category');
 

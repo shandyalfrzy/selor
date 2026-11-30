@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use RuntimeException;
@@ -26,12 +27,17 @@ class AdminSeeder extends Seeder
             throw new RuntimeException('Set ADMIN_PASSWORD in the environment before seeding the admin account.');
         }
 
-        User::query()->updateOrCreate(
+        $this->call(RoleSeeder::class);
+
+        $admin = User::query()->updateOrCreate(
             ['email' => $email],
             [
                 'name' => $name,
                 'password' => $password,
             ],
         );
+
+        $administrator = Role::query()->where('name', 'administrator')->firstOrFail();
+        $admin->roles()->syncWithoutDetaching([$administrator->id]);
     }
 }

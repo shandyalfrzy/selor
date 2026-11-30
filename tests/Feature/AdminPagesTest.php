@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,7 +29,7 @@ class AdminPagesTest extends TestCase
             'color' => 'Ivory',
         ]);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->createAdminUser())
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('Low stock products')

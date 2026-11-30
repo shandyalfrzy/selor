@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -24,9 +23,45 @@ class AdminAuthenticationTest extends TestCase
             ->assertRedirect(route('admin.login'));
     }
 
+    public function test_customer_cannot_access_admin_routes(): void
+    {
+        $this->actingAs($this->createCustomerUser())
+            ->get(route('admin.dashboard'))
+            ->assertForbidden();
+
+        $this->get(route('admin.products.index'))->assertForbidden();
+        $this->post(route('admin.categories.store'), [
+            'name' => 'Essentials',
+            'slug' => 'essentials',
+        ])->assertForbidden();
+    }
+
+    public function test_customer_credentials_cannot_sign_in_through_admin_login(): void
+    {
+        $customer = $this->createCustomerUser([
+            'email' => 'customer@example.test',
+            'password' => 'correct-password',
+        ]);
+
+        $this->post(route('admin.login.store'), [
+            'email' => $customer->email,
+            'password' => 'correct-password',
+        ])
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_authenticated_customer_is_redirected_to_the_public_homepage_from_admin_login(): void
+    {
+        $this->actingAs($this->createCustomerUser())
+            ->get(route('admin.login'))
+            ->assertRedirect(route('home'));
+    }
+
     public function test_admin_can_sign_in_and_sign_out(): void
     {
-        $user = User::factory()->create([
+        $user = $this->createAdminUser([
             'email' => 'admin@example.test',
             'password' => 'correct-password',
         ]);

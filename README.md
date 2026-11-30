@@ -26,6 +26,14 @@ session-authenticated admin area.
    php artisan storage:link
    ```
 
+For an existing database, apply new migrations and ensure the environment-backed
+admin account has its role:
+
+```sh
+php artisan migrate
+php artisan db:seed --class=AdminSeeder
+```
+
 The admin sign-in route is `/admin/login`. When using Laragon's virtual host,
 open the project using its configured local domain. Alternatively, Laravel's
 development server can be started with `php artisan serve`.

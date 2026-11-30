@@ -28,6 +28,16 @@ class AuthController extends Controller
                 ->onlyInput('email');
         }
 
+        if (! Auth::user()?->hasAnyRole('administrator')) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()
+                ->withErrors(['email' => 'Email atau password tidak sesuai.'])
+                ->onlyInput('email');
+        }
+
         $request->session()->regenerate();
 
         return redirect()->intended(route('admin.dashboard'));
