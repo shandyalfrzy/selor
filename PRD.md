@@ -17,11 +17,12 @@ praktis. Admin mengelola katalog, varian, ketersediaan, order, pembayaran, serta
 pemenuhan pesanan.
 
 **Kondisi saat dokumentasi dibuat:** aplikasi sudah memiliki storefront katalog
-dinamis, admin session login, CRUD kategori dan produk, seeder, serta integrasi
-gambar dasar. Belum ada skema atau alur customer account, varian produk, cart,
-checkout, payment, shipment, reservation inventory, dan role granular. Kondisi
-ini harus diverifikasi ulang dari source sebelum coding; kebutuhan di bawah
-adalah target, bukan klaim fitur tersedia.
+dinamis, admin session login, CRUD kategori dan produk, seeder, integrasi gambar
+dasar, varian produk dan inventory ledger (Phase 1), serta customer auth,
+profile, addresses, dan account-only cart (Phase 2). Checkout, payment,
+shipment, reservation inventory, dan role granular operasional belum
+diimplementasikan. Kondisi ini harus diverifikasi ulang dari source sebelum
+coding; kebutuhan di bawah adalah target, bukan klaim seluruh fitur tersedia.
 
 ### Tujuan
 
@@ -115,6 +116,24 @@ user yang login.
   server menghitung ulang harga dan promosi.
 - **FR-CART-04:** Jika harga atau stok berubah, customer melihat perubahan dan
   harus meninjau ulang sebelum checkout.
+
+### Status implementasi Phase 2
+
+- FR-ID-01/02/03 dan FR-CART-01..04 diimplementasikan untuk customer role aktif;
+  admin tetap memakai login terpisah dan tidak dapat memakai cart customer.
+- Registrasi tidak menerima role/status dari request. Login suspended memakai
+  pesan generic yang sama dengan kredensial salah.
+- Password reset customer memakai broker `customers` yang hanya me-resolve role
+  customer aktif. Endpoint customer tidak dapat meminta atau memproses reset
+  untuk akun administrator; broker default `users` tetap tersedia terpisah.
+- Mutasi cart bersifat absolute-set dan unique per `(cart_id, variant)`, sehingga
+  retry identik tidak menggandakan quantity. Harga server saat ini selalu
+  dihitung ulang dan perubahan harga/stok ditandai.
+- Email verification tersedia melalui signed URL dan Laravel notification; pada
+  environment lokal email masuk ke log, bukan dikirim. Verifikasi belum memblokir
+  cart; kebijakan rilis menetapkannya sebagai syarat checkout Phase 3.
+- Migration Phase 2 belum diterapkan ke database operasional sampai ada
+  persetujuan eksplisit.
 
 ### 4.4 Checkout dan order
 

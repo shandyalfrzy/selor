@@ -11,6 +11,7 @@ use App\Services\Catalog\LegacyCatalogBackfill;
 use App\Services\Catalog\ProductVariantSku;
 use App\Services\Inventory\InventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -23,6 +24,12 @@ class CatalogInventoryTest extends TestCase
 
     public function test_catalog_inventory_migration_can_roll_back_and_reapply_on_sqlite(): void
     {
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            $this->markTestSkipped(
+                'SQLite-scoped rollback test; on MySQL the Phase 2 foreign keys require a Phase 2 rollback first.',
+            );
+        }
+
         $migration = require database_path('migrations/2026_11_30_233000_expand_catalog_inventory.php');
 
         $migration->down();

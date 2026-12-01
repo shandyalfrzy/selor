@@ -177,6 +177,19 @@ Auth success/failure/reset/verifikasi; session fixation/regeneration test;
 authorization/ownership tests; cart add/update/remove/duplicate/invalid variant;
 rate-limit boundary tests dan mobile keyboard/accessibility checks.
 
+### Status implementasi
+
+- Customer auth, profile, addresses, cart, dan policy ownership sudah
+  diimplementasikan di repository.
+- Migration `users.phone/status`, `addresses`, `carts`, dan `cart_items` tersedia
+  dan telah diverifikasi pada scratch database MySQL. Penerapan ke `selor_db`
+  menunggu persetujuan eksplisit.
+- Verification email terkirim melalui Laravel notification; environment lokal
+  memakai mail driver `log`. Verifikasi belum menjadi syarat cart; keputusan
+  rilis menetapkannya sebagai syarat checkout pada Phase 3.
+- Checkout, order, payment, shipping, reservation, dan guest cart tetap di luar
+  scope Phase 2.
+
 ## Phase 3 — Checkout & Payment Gateway
 
 ### Objectives

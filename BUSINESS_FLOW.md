@@ -55,6 +55,27 @@ sequenceDiagram
 - Pendaftaran membuat role customer, bukan admin. Pemberian admin membutuhkan
   proses bootstrap/invitation yang aman dan audit.
 
+### Status implementasi Phase 2
+
+- Registrasi membuat user + role `customer` dalam satu transaction, menormalkan
+  email, menyimpan password hash, dan tidak menerima field `role`/`status` dari
+  request.
+- Login memakai guard `web` dengan `status = active`, rotasi session ID, dan
+  pesan generic yang sama untuk email tidak ada, password salah, akun suspended,
+  atau akun tanpa role customer.
+- Logout adalah POST dengan invalidate session dan regenerate CSRF token.
+- Password reset memakai broker `customers` yang hanya me-resolve akun role
+  customer aktif; broker default `users` tetap terpisah untuk kebutuhan admin di
+  masa depan. Respons selalu generic, dan token customer tidak dapat mereset akun
+  admin maupun akun customer lain.
+  Email verification memakai signed URL Laravel notifications; environment lokal
+  memakai mail driver `log`, sehingga tidak ada klaim pengiriman nyata.
+- Verifikasi email belum memblokir cart pada Phase 2; kebijakan yang
+  didokumentasikan adalah verifikasi menjadi syarat checkout pada Phase 3.
+- Rate limit terpusat: login 5/menit per hash email + IP, registrasi 3/menit per
+  IP, forgot password 3/menit per IP, resend verification 3/menit per user, cart
+  30/menit per user.
+
 ## 2. Browsing, product selection, variant selection
 
 ```mermaid
@@ -132,6 +153,32 @@ memerlukan actor, alasan, dan tidak boleh mengurangi stok di bawah reservasi.
    diperbarui; jangan membuat order dari item itu.
 5. Repeated add request harus punya perilaku idempotent untuk request yang
    sama; quantity tidak boleh diam-diam bertambah karena retry jaringan.
+
+### Status implementasi Phase 2
+
+- `CartService` membuat tepat satu cart `active` per customer; unique
+  `carts.active_user_id` menjadi pengaman database dan service menangani race.
+- Add/update memakai **absolute quantity**, bukan increment. Request identik
+  berulang menghasilkan quantity yang sama dan unique
+  `(cart_id, product_variant_id)` mencegah baris ganda.
+- Harga baris dihitung dari server: `variant.price_override` bila ada, jika tidak
+  `product.base_price`. `unit_price_snapshot` hanya dipakai untuk menandai harga
+  berubah; bukan sumber kebenaran checkout.
+- Summary menandai item yang varian/produknya nonaktif, legacy, atau stoknya
+  kurang. Cart tidak mengubah `stock_on_hand`, `stock_reserved`, atau
+  `inventory_reservations`.
+- Varian legacy (`is_legacy_unallocated = true`) dan varian nonaktif selalu
+  ditolak, termasuk jika ID dikirim langsung.
+
+### Address management (Phase 2)
+
+- Customer hanya dapat melihat dan mengubah alamat miliknya; route model binding
+  tetap melewati policy ownership dan ID tampering menghasilkan 403.
+- Alamat pertama otomatis default. Setiap mutasi mengunci user row dalam
+  transaction, memastikan tepat satu default selama customer punya alamat, dan
+  mempromosikan alamat lain ketika default dihapus.
+- Alamat memakai soft delete dan `country_code` default `ID`; validasi mencakup
+  telepon, kode pos lima digit, dan batas panjang field.
 
 ## 4. Shipping rate quote
 

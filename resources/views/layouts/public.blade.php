@@ -21,14 +21,22 @@
             </a>
 
             <nav class="hidden items-center gap-8 text-[0.75rem] font-medium tracking-[0.04em] lg:flex" aria-label="Navigasi utama">
-                <a class="transition-colors hover:text-olive" href="#home">Home</a>
-                <a class="transition-colors hover:text-olive" href="#collections">Collections</a>
-                <a class="transition-colors hover:text-olive" href="#about">About</a>
-                <a class="transition-colors hover:text-olive" href="#contact">Contact</a>
+                <a class="transition-colors hover:text-olive" href="{{ route('home') }}#home">Home</a>
+                <a class="transition-colors hover:text-olive" href="{{ route('home') }}#collections">Collections</a>
+                <a class="transition-colors hover:text-olive" href="{{ route('home') }}#about">About</a>
+                <a class="transition-colors hover:text-olive" href="{{ route('home') }}#contact">Contact</a>
+                @auth
+                    @if (auth()->user()->hasAnyRole('customer'))
+                        <a class="transition-colors hover:text-olive" href="{{ route('cart.index') }}">Cart</a>
+                        <a class="transition-colors hover:text-olive" href="{{ route('account.index') }}">Account</a>
+                    @endif
+                @else
+                    <a class="transition-colors hover:text-olive" href="{{ route('customer.login') }}">Sign in</a>
+                @endauth
             </nav>
 
             <div class="flex items-center gap-3">
-                <a class="hidden min-h-11 items-center bg-charcoal px-5 text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-white transition-colors hover:bg-olive sm:inline-flex" href="#products">
+                <a class="hidden min-h-11 items-center bg-charcoal px-5 text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-white transition-colors hover:bg-olive sm:inline-flex" href="{{ route('catalog.index') }}">
                     Shop now
                 </a>
                 <button class="inline-flex h-11 w-11 items-center justify-center border border-border lg:hidden" type="button" aria-label="Buka navigasi" aria-expanded="false" aria-controls="mobile-navigation" data-menu-toggle>
@@ -41,11 +49,19 @@
 
         <nav class="mobile-navigation border-t border-border bg-ivory px-5 py-4 lg:hidden" id="mobile-navigation" aria-label="Navigasi mobile" data-mobile-navigation hidden>
             <div class="site-container flex flex-col gap-1">
-                <a class="py-3 text-sm" href="#home">Home</a>
-                <a class="py-3 text-sm" href="#collections">Collections</a>
-                <a class="py-3 text-sm" href="#about">About</a>
-                <a class="py-3 text-sm" href="#contact">Contact</a>
-                <a class="mt-2 border-t border-border py-3 text-sm font-medium" href="#products">Shop now</a>
+                <a class="py-3 text-sm" href="{{ route('home') }}#home">Home</a>
+                <a class="py-3 text-sm" href="{{ route('home') }}#collections">Collections</a>
+                <a class="py-3 text-sm" href="{{ route('home') }}#about">About</a>
+                <a class="py-3 text-sm" href="{{ route('home') }}#contact">Contact</a>
+                @auth
+                    @if (auth()->user()->hasAnyRole('customer'))
+                        <a class="py-3 text-sm" href="{{ route('cart.index') }}">Cart</a>
+                        <a class="py-3 text-sm" href="{{ route('account.index') }}">Account</a>
+                    @endif
+                @else
+                    <a class="py-3 text-sm" href="{{ route('customer.login') }}">Sign in</a>
+                @endauth
+                <a class="mt-2 border-t border-border py-3 text-sm font-medium" href="{{ route('catalog.index') }}">Shop now</a>
             </div>
         </nav>
     </header>

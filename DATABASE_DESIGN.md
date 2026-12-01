@@ -1,10 +1,17 @@
 # SÉLOR — Database Design
 
-Dokumen ini mendeskripsikan **target schema** untuk e-commerce bertahap, bukan
-schema yang sudah berjalan. Repository saat audit hanya memiliki tabel inti
-Laravel, `categories`, dan `products`; seluruh tabel baru di bawah memerlukan
-migration terencana. Jangan menjalankan migration atau mengubah database hanya
-berdasarkan dokumen ini.
+Dokumen ini mendeskripsikan **target schema** untuk e-commerce bertahap. Sejak
+Phase 1 dan Phase 2, repository memiliki tabel katalog/varian/inventory serta
+tabel customer account, `addresses`, `carts`, dan `cart_items`. Migration Phase 2
+tersedia di repository; penerapan ke database operasional tetap memerlukan
+persetujuan dan verifikasi terpisah. Jangan menjalankan migration atau mengubah
+database hanya berdasarkan dokumen ini.
+
+Ketiga migration Phase 2 telah diuji `up`, `rollback`, dan `migrate` ulang pada
+scratch database MySQL 8.0.30, termasuk unique guard `carts.active_user_id` dan
+`(cart_id, product_variant_id)`. Rollback Phase 1 setelah Phase 2 harus
+didahului rollback Phase 2 karena `cart_items` mereferensikan
+`product_variants`.
 
 | Atribut | Standar |
 |---|---|
@@ -86,17 +93,19 @@ Laravel authenticatable customer/admin identity.
 | Column | Type | Constraints / notes |
 |---|---|---|
 | `id` | BIGINT UNSIGNED | PK |
-| `name` | VARCHAR(150) | Required |
-| `email` | VARCHAR(190) | Required, unique, normalized lowercase |
+| `name` | VARCHAR(255) | Required; aplikasi memvalidasi maksimum 150 karakter |
+| `email` | VARCHAR(255) | Required, unique, normalized lowercase; aplikasi memvalidasi maksimum 190 karakter |
+| `phone` | VARCHAR(32) NULL | Optional; divalidasi sebagai nomor telepon, bukan kunci unik |
 | `email_verified_at` | TIMESTAMP NULL | Verification state |
-| `phone` | VARCHAR(32) NULL | Normalize format; unique policy TBD |
 | `password` | VARCHAR(255) | Required hashed value |
-| `status` | VARCHAR(24) | `active`, `suspended`; deactivation instead of routine delete |
+| `status` | VARCHAR(24) | `active` default, `suspended`; diindex, tidak mass-assignable dari registrasi |
 | `remember_token` | VARCHAR(100) NULL | Laravel auth |
 | `created_at`, `updated_at` | TIMESTAMP | Laravel |
 
-Use framework password reset / session tables as configured. Do not store
-plaintext password, reset token, or gateway credentials.
+Implementasi Phase 2 menambahkan `phone` dan `status`. Kolom `name`/`email`
+mengikuti schema Laravel yang sudah ada; batas 150/190 ditegakkan di validasi
+aplikasi. `status` tidak diisi dari request registrasi; akun baru selalu
+`active` dan suspended account ditolak saat login.
 
 ### 3.2 RBAC: `roles`, `permissions`, `role_user`, `permission_role`
 
@@ -125,8 +134,14 @@ that every operational role must be enabled at initial launch.
 | `postal_code` | VARCHAR(20) | Validate per supported destinations |
 | `country_code` | CHAR(2) | `ID` baseline |
 | `notes` | VARCHAR(500) NULL | Delivery note; validate and escape |
-| `is_default` | BOOLEAN | At most one active default per customer, enforce transactionally |
+| `is_default` | BOOLEAN | Exactly one default per customer while addresses exist; enforced transactionally |
 | `created_at`, `updated_at`, `deleted_at` | TIMESTAMP | Soft delete; only owner can manage |
+
+Implementasi Phase 2 memakai `country_code` default `ID`, index
+`(user_id, is_default)`, dan service transaksional yang mengunci user row.
+Alamat pertama otomatis default; menghapus default mempromosikan alamat lain;
+tidak ada dua default aktif untuk satu customer. Hanya pemilik alamat yang
+lolos policy.
 
 ### 3.4 `categories`
 
@@ -217,14 +232,20 @@ filenames.
 
 ### 3.8 `carts`, `cart_items`
 
-**`carts`:** `id`, `user_id` FK, `status` (`active`, `converted`, `abandoned`),
-`currency` CHAR(3), timestamps, `abandoned_at` nullable. At most one active cart
-per user enforced transactionally or via database strategy.
+**`carts`:** `id`, `user_id` FK, `active_user_id` nullable unique, `status`
+(`active`, `converted`, `abandoned`), `currency` CHAR(3) default `IDR`,
+timestamps, `abandoned_at` nullable. `active_user_id` diisi hanya saat cart
+berstatus `active`; unique index ini menjamin satu cart aktif per user tanpa
+memblokir cart converted/abandoned di masa depan. At most one active cart per
+user juga ditegakkan transaksional di service.
 
 **`cart_items`:** `id`, `cart_id` FK, `product_variant_id` FK, `quantity`
-positive integer, timestamps. Unique `(cart_id, product_variant_id)`.
-Cart does not reserve inventory and does not guarantee price. Checkout reloads
-server catalog and stock.
+positive integer, `unit_price_snapshot` DECIMAL(12,2) nullable, timestamps.
+Unique `(cart_id, product_variant_id)`. `unit_price_snapshot` menyimpan harga
+saat item pertama ditambahkan **hanya** untuk menandai perubahan harga; harga
+server saat ini tetap authoritative. Cart tidak reserve inventory dan tidak
+menjamin price. Mutasi quantity bersifat absolute-set agar retry request yang
+sama idempotent. Checkout (Phase 3) harus reload server catalog dan stock.
 
 ### 3.9 `orders`
 
@@ -382,13 +403,15 @@ didokumentasikan di adapter dan dites.
 Indexes utama:
 
 - Unique: `users.email`, `categories.slug`, `products.slug`, `variants.sku`,
+  `carts.active_user_id` (nullable), `(cart_id, product_variant_id)`,
   `orders.order_number`, `(provider, provider_reference)`,
-  `(provider, event_id)`, `(cart_id, variant_id)`, reservation
-  `order_item_id`, idempotency scope, movement idempotency.
+  `(provider, event_id)`, reservation `order_item_id`, idempotency scope,
+  movement idempotency.
 - Foreign-key indexes pada seluruh FK.
 - Katalog: `products(category_id, status, published_at)`,
   `products(status, is_featured, published_at)`, `variants(product_id, is_active)`,
   `images(product_id, sort_order)`.
+- Account: `users.status`, `addresses(user_id, is_default)`, `carts(user_id, status)`.
 - Account/order: `orders(user_id, created_at)`, `orders(status, created_at)`,
   `payments(order_id, status)`, `shipments(order_id, status)`.
 - Admin search: gunakan prefix/normalized columns atau full-text hanya setelah
