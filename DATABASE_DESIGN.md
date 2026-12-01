@@ -80,6 +80,9 @@ nullable until reconciliation. The `PAYMENTS ||--o{ WEBHOOK_EVENTS` ER edge
 therefore indicates the normal relationship when linked, not a requirement that
 the foreign key be non-null.
 
+`order_number_sequences` is an independent allocator table and has no foreign
+key relationship in this ERD.
+
 ## 3. Tables
 
 Types below are logical MySQL types; exact unsigned choices, indexes, casts,
@@ -97,7 +100,7 @@ Laravel authenticatable customer/admin identity.
 | `name` | VARCHAR(255) | Required; aplikasi memvalidasi maksimum 150 karakter |
 | `email` | VARCHAR(255) | Required, unique, normalized lowercase; aplikasi memvalidasi maksimum 190 karakter |
 | `phone` | VARCHAR(32) NULL | Optional; divalidasi sebagai nomor telepon, bukan kunci unik |
-| `email_verified_at` | TIMESTAMP NULL | Verification state |
+| `email_verified_at` | TIMESTAMP NULL | Verification state; not a checkout gate for MVP |
 | `password` | VARCHAR(255) | Required hashed value |
 | `status` | VARCHAR(24) | `active` default, `suspended`; diindex, tidak mass-assignable dari registrasi |
 | `remember_token` | VARCHAR(100) NULL | Laravel auth |
@@ -106,7 +109,8 @@ Laravel authenticatable customer/admin identity.
 Implementasi Phase 2 menambahkan `phone` dan `status`. Kolom `name`/`email`
 mengikuti schema Laravel yang sudah ada; batas 150/190 ditegakkan di validasi
 aplikasi. `status` tidak diisi dari request registrasi; akun baru selalu
-`active` dan suspended account ditolak saat login.
+`active` dan suspended account ditolak saat login. Customer checkout MVP harus
+memiliki akun dan berhasil login; `email_verified_at` tidak wajib terisi.
 
 ### 3.2 RBAC: `roles`, `permissions`, `role_user`, `permission_role`
 
@@ -196,7 +200,7 @@ variants are populated.
 | `price_override` | DECIMAL(12,2) NULL | Non-negative; NULL uses product base price |
 | `stock_on_hand` | INT UNSIGNED | Physical units not yet sold |
 | `stock_reserved` | INT UNSIGNED | Reserved units; must be ≤ stock_on_hand |
-| `weight_grams` | INT UNSIGNED NULL | Needed for shipping quote |
+| `weight_grams` | INT UNSIGNED NULL | For future fulfillment/quote needs; not used in MVP shipping calculation |
 | `is_active` | BOOLEAN | Available for sale |
 | `is_legacy_unallocated` | BOOLEAN | Non-sellable bucket preserving unallocated legacy stock |
 | timestamps, `deleted_at` | TIMESTAMP | Soft-delete; preserve historical FK/snapshot |
@@ -253,27 +257,40 @@ sama idempotent. Checkout (Phase 3) harus reload server catalog dan stock.
 | Column | Type | Constraints / notes |
 |---|---|---|
 | `id` | BIGINT UNSIGNED | PK |
-| `order_number` | VARCHAR(40) | Unique, non-sequential externally |
+| `order_number` | VARCHAR(19) | Unique; exact format `SEL-YYYYMMDD-XXXXXX` |
 | `user_id` | BIGINT UNSIGNED | FK users; preserve history by restrictive/deactivation policy |
 | `status` | VARCHAR(32) | Order state from section 4 |
 | `currency` | CHAR(3) | `IDR` baseline |
 | `subtotal` | DECIMAL(12,2) | Server-derived snapshot |
-| `discount_total` | DECIMAL(12,2) | Non-negative |
-| `shipping_total` | DECIMAL(12,2) | Server/provider-confirmed snapshot |
-| `tax_total` | DECIMAL(12,2) | Zero/not applicable until policy is confirmed |
-| `grand_total` | DECIMAL(12,2) | Must equal component calculation |
+| `discount_total` | DECIMAL(12,2) | `NOT NULL DEFAULT 0`; no discount/voucher/promo system in MVP |
+| `shipping_total` | DECIMAL(12,2) | Snapshot of configured flat Rp10,000/order |
+| `tax_total` | DECIMAL(12,2) | `NOT NULL DEFAULT 0`; no automatic tax in MVP |
+| `grand_total` | DECIMAL(12,2) | MVP invariant: `subtotal + shipping_total` |
 | `shipping_address_id` | BIGINT UNSIGNED NULL | FK addresses SET NULL; reference only |
 | `shipping_address_snapshot` | JSON | Immutable delivery snapshot |
 | `billing_address_snapshot` | JSON NULL | Only if required by payment/tax policy |
 | `customer_note` | VARCHAR(500) NULL | Validated |
 | `idempotency_key` | VARCHAR(100) | Unique with user/operation strategy |
 | `placed_at` | TIMESTAMP NULL | Set when order creation commits |
-| `expires_at` | TIMESTAMP NULL | Pending payment/reservation deadline |
+| `expires_at` | TIMESTAMP | Created at order creation + 24 hours; unpaid order expiry |
 | timestamps | TIMESTAMP | Laravel |
 
 Order state values: `pending_payment`, `confirmed`, `processing`, `shipped`,
 `completed`, `cancelled`, `expired`, `payment_review`. Never infer payment state
 from this column alone.
+
+Order number allocation uses an `order_number_sequences` counter keyed by
+business date (date from the configured application timezone) and a six-digit,
+zero-padded daily sequence. Increment/allocate the counter atomically in the
+order transaction; `orders.order_number` unique constraint remains the final
+collision guard. Fail closed if a daily sequence exceeds six digits; do not
+silently change the approved format. The order number is a display/reference
+identifier only and never authorizes access or replaces `user_id` ownership
+checks.
+
+**`order_number_sequences`:** `business_date` DATE primary key,
+`last_value` INT UNSIGNED, timestamps. Create/lock and increment the daily row
+transactionally so concurrent order creation cannot allocate the same number.
 
 ### 3.10 `order_items`
 
@@ -289,7 +306,7 @@ from this column alone.
 | `unit_price` | DECIMAL(12,2) | Price at purchase |
 | `quantity` | INT UNSIGNED | Positive |
 | `line_subtotal` | DECIMAL(12,2) | Unit price × quantity before discount |
-| `discount_amount` | DECIMAL(12,2) | Allocated discount snapshot |
+| `discount_amount` | DECIMAL(12,2) | `NOT NULL DEFAULT 0` in MVP; future snapshot only after approval |
 | `line_total` | DECIMAL(12,2) | Final line amount |
 | `created_at`, `updated_at` | TIMESTAMP | Snapshot rows are not edited for catalog changes |
 
@@ -298,6 +315,9 @@ are convenience only; historical records remain comprehensible after product
 archive or deletion.
 
 ### 3.11 `payments`
+
+Tabel dan lifecycle ini baru digunakan pada tahap integrasi payment setelah
+provider/alur disetujui; bukan bagian dari order MVP 3.1–3.4.
 
 Satu order dapat memiliki beberapa payment attempt. `order_id` FK; `provider`
 code/name; `provider_reference` nullable; `idempotency_key` unique; `amount`
@@ -329,8 +349,9 @@ Shipment status: `pending`, `ready`, `in_transit`, `delivered`, `failed`,
 nullable `order_item_id` unique and nullable `order_id` (FKs are added in the
 Phase 3 order migration), `quantity` positive, `status` (`active`, `captured`,
 `released`, `expired`), `idempotency_key` nullable unique, `expires_at`,
-`captured_at`, `released_at`, timestamps. Satu order item hanya memiliki satu
-reservation record; lifecycle idempotent.
+`captured_at`, `released_at`, timestamps. Expiry adalah 24 jam sejak order
+dibuat. Satu order item hanya memiliki satu reservation record; lifecycle
+idempotent.
 
 **`inventory_movements`:** `id`, `product_variant_id` FK, nullable
 `reservation_id`, `order_id`, `actor_user_id` FK nullable, `movement_type`
@@ -425,7 +446,9 @@ Indexes utama:
 Constraint:
 
 - Amount >= 0; quantity > 0; `stock_reserved <= stock_on_hand`; valid status
-  allowlist; currency code; composite uniqueness.
+  allowlist; currency code; composite uniqueness. MVP orders require
+  `shipping_total = configured Rp10,000`, `discount_total = 0`, `tax_total = 0`,
+  and `grand_total = subtotal + shipping_total`.
 - FK deletion behavior dipilih per histori: RESTRICT untuk katalog yang masih
   direferensikan; SET NULL untuk optional pointer historis; cascade hanya untuk
   dependent ephemeral rows (misalnya cart items/cart yang memang dihapus sesuai
@@ -444,20 +467,27 @@ yang benar-benar dijalankan. Gunakan `EXPLAIN` di staging/representative data.
 1. Reserve idempotency key dan periksa request hash.
 2. Lock varian terpilih dengan urutan ID stabil agar mengurangi deadlock.
 3. Reload produk/varian/harga dan validasi status, quantity, available stock.
-4. Validasi quote shipping/promo dengan masa berlaku.
-5. Hitung semua subtotal/discount/shipping/tax/grand total di server.
-6. Buat order dan immutable `order_items` + address snapshot.
-7. Tambah `stock_reserved`, buat reservation dan ledger movement.
-8. Simpan cart conversion/idempotency mapping; commit.
-9. Buat payment eksternal setelah commit melalui job/orchestration idempotent.
-   Jangan menahan DB row lock saat menunggu network provider.
+4. Muat ongkir flat Rp10.000 dari konfigurasi server; jika konfigurasi tidak
+   tersedia/valid, gagalkan checkout tanpa fallback. Tidak ada shipping quote,
+   pajak otomatis, atau diskon pada MVP.
+5. Hitung `subtotal`, `shipping_total`, dan `grand_total = subtotal +
+   shipping_total`; simpan `discount_total = 0` dan `tax_total = 0`.
+6. Lock/increment `order_number_sequences` untuk tanggal bisnis terkonfigurasi
+   dan alokasikan nomor `SEL-YYYYMMDD-XXXXXX`.
+7. Buat order dan immutable `order_items` + address snapshot dengan
+   `expires_at = created_at + 24 hours`.
+8. Tambah `stock_reserved`, buat reservation dengan deadline yang sama, dan
+   tulis ledger movement.
+9. Simpan cart conversion/idempotency mapping; commit seluruh perubahan.
 
-Jika create payment gagal, order tetap `pending_payment` untuk retry/reconcile
-atau dibatalkan/expired oleh policy; release stok tepat satu kali.
+Order MVP tidak memanggil payment provider. Integrasi create-payment hanya
+dikerjakan setelah provider dan flow disetujui terpisah; jika diaktifkan,
+panggilan eksternal dilakukan setelah commit dan tidak menahan row lock.
 
 ### Konfirmasi pembayaran
 
-Webhook signature/event identity diperiksa. Dalam transaction, lock payment,
+Setelah payment integration disetujui, webhook signature/event identity
+diperiksa. Dalam transaction, lock payment,
 order, reservations, dan variants; cek amount/currency/reference; jika event
 belum diterapkan, set payment paid dan ubah reservations menjadi captured,
 kurangi `stock_on_hand` serta `stock_reserved`, tulis ledger, set order

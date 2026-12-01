@@ -296,13 +296,19 @@ Aturan:
 
 ### 8.5 Cart dan checkout
 
-- Baris terpisah: item, varian, quantity, harga unit, subtotal, ongkir, diskon,
-  pajak (jika ada), total.
+- Ringkasan MVP menampilkan subtotal produk, ongkir flat Rp10.000, dan total.
+  Ongkir selalu terpisah, tidak bergantung alamat/berat/jumlah item, dan
+  bersumber dari konfigurasi server. Total = subtotal + ongkir.
+- Jangan menampilkan baris pajak, diskon, voucher, atau promo pada checkout MVP;
+  tidak ada perhitungan otomatis untuk fitur tersebut.
 - Tandai perubahan harga/stok dan minta review sebelum checkout.
 - Summary sticky di desktop; disclosure accessible di mobile.
-- CTA checkout hanya untuk customer login dan cart valid.
+- CTA checkout hanya untuk customer login dan cart valid. Verifikasi email tidak
+  diwajibkan untuk checkout MVP.
 - Cart bukan reservasi stok; jelaskan bahwa stok dikonfirmasi saat checkout.
-- Jangan menampilkan ongkir final sebelum quote/policy tersedia.
+- Setelah order dibuat, tampilkan nomor `SEL-YYYYMMDD-XXXXXX`, status order,
+  total snapshot, dan batas reservasi 24 jam. Jangan tampilkan instruksi
+  pembayaran sebelum integrasi/provider disetujui.
 
 ### 8.6 Form
 
@@ -354,7 +360,9 @@ Aturan:
 ### 8.11 Status order Phase 3
 
 Gunakan badge terpisah untuk order, payment, dan shipment. Jangan menyimpulkan
-satu status dari status lain.
+satu status dari status lain. Order unpaid menampilkan waktu expiry 24 jam dari
+pembuatan; sampaikan bahwa stok dilepas setelah batas itu. UI tidak boleh
+menganggap nomor order sebagai bukti identitas atau otorisasi.
 
 | Domain | Nilai tampilan |
 |---|---|
@@ -403,7 +411,7 @@ ornamen pengganti.
 
 ## 10. Storefront
 
-1. **Header:** logo, Home/Collections/About/Contact, Cart/Account/Sign in, CTA
+1. **Header:** logo, Home/Collections/Products/About/Contact, Cart/Account/Sign in, CTA
    belanja. Font 13px, tinggi 56–64px.
 2. **Hero:** satu foto utama, headline sans-serif maksimum 72px, satu paragraf
    pendek, satu CTA. Tanpa eyebrow, nomor, panah, atau caption dekoratif.

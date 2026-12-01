@@ -18,9 +18,9 @@
 | Ikon | Inline SVG fungsional (tanpa paket ikon terpisah) |
 | Strategi | Implementasi bertahap, MVP terlebih dahulu |
 | Checkout | Akun customer wajib login |
-| Pembayaran | Payment gateway melalui adapter; provider TBD |
-| Pengiriman | Shipping aggregator melalui adapter; provider TBD |
-| Status dokumen | Baseline Phase 0–2 selesai dan diterapkan ke `selor_db` (2026-12-01); Phase 3+ dan provider tetap pending |
+| Pembayaran | Gateway/provider TBD; integrasi dipisahkan dari order MVP sampai provider dan alurnya disetujui |
+| Pengiriman | Ongkir MVP flat Rp10.000/order; aggregator/kurir untuk fulfillment TBD |
+| Status dokumen | Phase 0–2 selesai dan diterapkan ke `selor_db` (2026-12-01); keputusan bisnis Phase 3 disetujui, implementasinya belum dimulai |
 
 ## 1. Visi dan tujuan
 
@@ -53,17 +53,31 @@ jelas di perangkat mobile. Segmentasi usia, rentang harga final, persona
 terukur, dan klaim material belum ditetapkan; jangan mengarangnya.
 
 **Model bisnis baseline:** direct-to-consumer melalui storefront SÉLOR. Produk
-dijual berdasarkan varian dan harga yang disetujui admin. Order dibayar melalui
-gateway dan dikirim melalui aggregator/layanan yang kelak dipilih. Kebijakan
-retur, pajak, promosi, wilayah layanan, dan SLA operasional adalah TBD sampai
-pemilik bisnis mengonfirmasi.
+dijual berdasarkan varian dan harga yang disetujui admin. Order MVP memakai
+ongkir flat Rp10.000 per order, tanpa pajak otomatis atau diskon/promo. Payment
+gateway dan layanan pengiriman belum dipilih; integrasi pembayaran bukan bagian
+dari fondasi order MVP dan hanya dapat dimulai setelah provider serta alurnya
+disetujui. Kebijakan retur, wilayah layanan, dan SLA operasional tetap TBD.
+
+### Keputusan bisnis Phase 3 MVP (final)
+
+| Area | Keputusan |
+|---|---|
+| Checkout | Customer harus memiliki akun dan login; verifikasi email tidak wajib untuk checkout MVP |
+| Ongkir | Rp10.000 flat per order, tidak bergantung alamat, berat, atau jumlah produk; ditampilkan terpisah dan disimpan sebagai snapshot |
+| Tarif ongkir | Nilai berasal dari konfigurasi server, bukan konstanta di business logic |
+| Total | Subtotal produk + ongkir; tidak ada pajak otomatis, diskon, voucher, atau kode promo pada MVP |
+| Reservasi stok | Berlaku 24 jam sejak order dibuat; unpaid order menjadi `expired` saat deadline dan stok dilepas tepat satu kali secara idempotent |
+| Nomor order | `SEL-YYYYMMDD-XXXXXX` dengan suffix enam digit; unik dan collision-safe, hanya identifier tampilan/rujukan, bukan otorisasi |
+| Integrasi | Gateway pembayaran serta shipping aggregator/kurir belum dipilih; payment integration berada di tahap terpisah setelah approval |
 
 ## 3. Prinsip produk
 
 - **Trust first:** harga, stok, ongkir, identitas merchant, syarat transaksi,
   dan status order transparan sebelum customer membayar.
 - **Server is authoritative:** client hanya mengirim pilihan/kuantitas; server
-  memuat ulang harga, promo, ongkir, hak akses, dan ketersediaan stok.
+  memuat ulang harga, ongkir dari konfigurasi, hak akses, dan ketersediaan stok.
+  Total Phase 3 MVP adalah subtotal produk + ongkir flat; pajak dan diskon bernilai nol.
 - **No silent financial state:** pembayaran yang terlambat, konflik stok,
   kegagalan provider, atau refund perlu status dan jalur rekonsiliasi eksplisit.
 - **Small vertical slices:** bangun, uji, dan rilis alur nyata per fase.
@@ -100,12 +114,14 @@ antarmuka website adalah English sesuai [Design System.md](./Design%20System.md)
   (registrasi, login, logout, verifikasi email, password reset broker `customers`),
   profil, `addresses` milik customer, serta `carts` dan `cart_items` account-only.
 - **Belum diimplementasikan (Phase 3+):** checkout, `orders`, `order_items`,
-  `payments`, `shipments`, `webhook_events`, `idempotency_keys`, dan `audit_logs`.
-  Urutan implementasi bertahap Phase 3 (3.0 decision gates → 3.1 schema/domain
-  foundation → 3.2 checkout review → 3.3 order creation/reservation/idempotency →
-  3.4 order history/cancellation/expiry → 3.5 payment integration terpisah)
-  mengacu pada [IMPLEMENTATION_ROADMAP.md](./IMPLEMENTATION_ROADMAP.md) setelah
-  gerbang UI [Design System.md](./Design%20System.md) terpenuhi.
+  order-number counter, `payments`, `shipments`, `webhook_events`,
+  `idempotency_keys`, dan `audit_logs`. Keputusan bisnis dasar Phase 3 sudah
+  final; urutan implementasinya adalah 3.1 schema/domain foundation → 3.2
+  checkout review → 3.3 order creation/reservation/idempotency → 3.4 order
+  history/cancellation/expiry → 3.5 payment integration terpisah setelah approval.
+  Flat shipping MVP tidak memerlukan shipping aggregator.
+  Detail tahap mengacu pada [IMPLEMENTATION_ROADMAP.md](./IMPLEMENTATION_ROADMAP.md).
+  Halaman checkout mengikuti gerbang UI [Design System.md](./Design%20System.md).
 
 ## 5. Arsitektur sistem
 
@@ -179,7 +195,7 @@ test yang nyata.
 | Integrasi | Pola | Belum diputuskan |
 |---|---|---|
 | Payment gateway | `PaymentGateway` contract; create/expire/refund bila provider mendukung; webhook verification dan normalisasi event | Provider, metode pembayaran, biaya, settlement, refund SLA, sandbox credentials |
-| Shipping aggregator | `ShippingProvider` contract; serviceability, quote, booking/cancel bila tersedia, tracking | Provider, kurir, cakupan, dimensi/berat, tarif, SLA, biaya |
+| Shipping/fulfillment provider | `ShippingProvider` contract untuk booking/cancel/tracking setelah dipilih; tidak menghitung ongkir Phase 3 MVP | Provider, kurir, cakupan, SLA, dan biaya fulfillment |
 | Email | Laravel Notifications/Mail di belakang konfigurasi environment | SMTP/provider, template, domain pengirim |
 | Media storage | Laravel Filesystem disk; optimasi gambar dan private/public access sesuai use case | Local vs object storage/CDN dan retensi |
 
@@ -206,8 +222,9 @@ seluruh aplikasi.
 - Payment callback memverifikasi signature sesuai provider, membatasi ukuran
   payload, mencatat event unik, dan memproses event idempotently. Jangan memakai
   login/checkout throttle sebagai proteksi webhook.
-- Harga, discount, tax, shipping, total, status pembayaran, dan stok dihitung
-  atau dikonfirmasi server-side.
+- Harga, shipping dari konfigurasi server, total, status pembayaran, dan stok
+  dihitung atau dikonfirmasi server-side. Pada MVP, tax dan discount tidak
+  diterapkan otomatis.
 - Audit perubahan admin yang sensitif; redaksi credential, payment secrets,
   token, dan data personal dari log.
 
@@ -228,6 +245,7 @@ Reliability baseline:
 - transaksi database untuk order, reservasi, pembayaran, stok, kupon, dan
   shipment transitions;
 - `SELECT ... FOR UPDATE`/mekanisme locking untuk varian yang diperebutkan;
+- expiry order/reservasi setelah 24 jam dengan release stok yang idempotent;
 - unique idempotency constraints untuk request dan event eksternal;
 - retry terbatas dengan exponential backoff; job gagal masuk failed jobs dan
   dapat dipantau;
@@ -273,11 +291,13 @@ semua dokumen terdampak dalam perubahan yang sama.
 
 - Payment gateway, metode pembayaran, mata uang selain IDR (jika ada), fee,
   refund/chargeback dan batas waktu pembayaran.
-- Shipping aggregator, layanan/kurir, asal kirim, berat/dimensi, area layanan,
-  aturan ongkir dan SLA.
+- Shipping/fulfillment provider, layanan/kurir, asal kirim, berat/dimensi, area
+  layanan dan SLA. Ongkir order MVP sudah ditetapkan flat Rp10.000.
 - Kebijakan pembatalan, retur, penukaran, refund, privasi dan syarat transaksi.
-- Definisi stok rendah, masa reservasi, batas kuantitas, dan prosedur stock count.
-- Pajak, kupon, diskon stackability, free shipping, dan pembulatan harga.
+- Definisi stok rendah, batas kuantitas, dan prosedur stock count. Masa
+  reservasi Phase 3 MVP sudah ditetapkan 24 jam.
+- Kebijakan pajak di luar MVP, kupon/diskon, free shipping, dan aturan
+  pembulatan lanjutan. MVP tidak menambahkan pajak otomatis atau promosi.
 - Provider email, media storage/CDN, monitoring, retention, RPO/RTO dan hosting.
 - Persona/segmen, product claims/material, kanal customer support, dan konten legal.
 

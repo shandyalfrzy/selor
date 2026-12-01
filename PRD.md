@@ -7,7 +7,7 @@
 | Platform | Laravel 12 modular monolith, Blade, Tailwind CSS 4, vanilla JavaScript, MySQL, Vite |
 | Checkout model | Account-only; customer harus login |
 | Dokumen induk | [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) |
-| Status | Target requirements; integrasi provider dan kebijakan komersial tertentu TBD |
+| Status | Keputusan bisnis Phase 3 MVP disetujui; checkout/order belum diimplementasikan; provider integrasi TBD |
 
 ## 1. Ringkasan produk
 
@@ -19,10 +19,10 @@ pemenuhan pesanan.
 **Kondisi saat dokumentasi dibuat:** aplikasi sudah memiliki storefront katalog
 dinamis, admin session login, CRUD kategori dan produk, seeder, integrasi gambar
 dasar, varian produk dan inventory ledger (Phase 1), serta customer auth,
-profile, addresses, dan account-only cart (Phase 2). Checkout, payment,
-shipment, reservation inventory, dan role granular operasional belum
-diimplementasikan. Kondisi ini harus diverifikasi ulang dari source sebelum
-coding; kebutuhan di bawah adalah target, bukan klaim seluruh fitur tersedia.
+profile, addresses, dan account-only cart (Phase 2), yang migration-nya telah
+diterapkan ke `selor_db`. Keputusan bisnis Phase 3 MVP sudah final, tetapi
+checkout, orders, reservation lifecycle, payment, dan shipment belum
+diimplementasikan. Payment gateway dan shipping provider belum dipilih.
 
 ### Tujuan
 
@@ -97,7 +97,8 @@ user yang login.
 ### 4.2 Identitas dan akun customer
 
 - **FR-ID-01:** Customer dapat daftar, login, logout, reset password dan
-  memverifikasi email sesuai kebijakan rilis.
+  memverifikasi email. Verifikasi email tidak wajib untuk checkout MVP;
+  customer cukup memiliki akun dan berhasil login.
 - **FR-ID-02:** Customer wajib login untuk menambah cart persisten dan checkout;
   tidak ada guest checkout.
 - **FR-ID-03:** Customer dapat mengelola profil dan alamat miliknya sendiri.
@@ -113,7 +114,8 @@ user yang login.
 - **FR-CART-02:** Setiap mutasi cart memeriksa varian aktif, batas kuantitas,
   dan ketersediaan saat ini.
 - **FR-CART-03:** Harga yang tersimpan pada cart bukan sumber kebenaran checkout;
-  server menghitung ulang harga dan promosi.
+  server menghitung ulang harga. Promosi tidak tersedia pada MVP dan hanya
+  dihitung setelah aturan disetujui di fase lanjutan.
 - **FR-CART-04:** Jika harga atau stok berubah, customer melihat perubahan dan
   harus meninjau ulang sebelum checkout.
 
@@ -130,8 +132,8 @@ user yang login.
   retry identik tidak menggandakan quantity. Harga server saat ini selalu
   dihitung ulang dan perubahan harga/stok ditandai.
 - Email verification tersedia melalui signed URL dan Laravel notification; pada
-  environment lokal email masuk ke log, bukan dikirim. Verifikasi belum memblokir
-  cart; kebijakan rilis menetapkannya sebagai syarat checkout Phase 3.
+  environment lokal email masuk ke log, bukan dikirim. Verifikasi tidak
+  memblokir cart maupun checkout MVP; kebijakan ini dapat ditinjau setelah MVP.
 - Pemilik project mengonfirmasi migration Phase 2 telah diterapkan ke database
   operasional `selor_db`; customer authentication, address management, dan cart
   tersedia pada schema operasional. Phase 3 belum diimplementasikan.
@@ -139,26 +141,38 @@ user yang login.
 ### 4.4 Checkout dan order
 
 - **FR-ORD-01:** Checkout hanya untuk customer login dan cart valid non-kosong.
-- **FR-ORD-02:** Customer memilih/mengonfirmasi alamat dan metode/layanan
-  pengiriman yang tersedia untuk tujuan tersebut.
-- **FR-ORD-03:** Server menghitung subtotal, discount, ongkir, pajak bila
-  disetujui, dan total; client tidak dapat mengoverride nilai finansial.
-- **FR-ORD-04:** Sebelum membuat order, sistem memvalidasi ulang harga,
-  eligibility kupon (jika aktif), alamat, quote shipping, dan stok.
-- **FR-ORD-05:** Order menyimpan snapshot nama/varian/SKU/harga/kuantitas,
+- **FR-ORD-02:** Customer memilih atau mengonfirmasi alamat miliknya sendiri.
+  MVP tidak meminta pemilihan layanan/kurir.
+- **FR-ORD-03:** Server menghitung subtotal produk dan menambahkan ongkir flat
+  Rp10.000 per order dari konfigurasi server. Tarif tidak bergantung pada
+  alamat, berat, atau jumlah produk; ongkir ditampilkan terpisah dan nilainya
+  disimpan sebagai snapshot pada order. Client tidak dapat mengoverride nilai.
+- **FR-ORD-04:** Tidak ada pajak otomatis, diskon, voucher, atau kode promo pada
+  MVP. Total pembayaran MVP tepat subtotal produk + ongkir Rp10.000.
+- **FR-ORD-05:** Sebelum membuat order, sistem memvalidasi ulang harga, status
+  produk/varian, kepemilikan alamat, dan stok. Perubahan harga/stok meminta
+  customer meninjau ulang; tidak ada kupon atau shipping quote pada MVP.
+- **FR-ORD-06:** Order menyimpan snapshot nama/varian/SKU/harga/kuantitas,
   alamat, biaya, dan total ketika dibuat. Perubahan katalog tidak mengubah
   riwayat transaksi.
-- **FR-ORD-06:** Pembuatan order, order item, reservasi stok, dan idempotency
+- **FR-ORD-07:** Nomor order mengikuti format `SEL-YYYYMMDD-XXXXXX`, unik dan
+  collision-safe. Nomor order hanya identifier/rujukan, bukan bukti otorisasi
+  atau pengganti pemeriksaan kepemilikan.
+- **FR-ORD-08:** Pembuatan order, order item, reservasi stok, dan idempotency
   record berjalan dalam transaksi database.
-- **FR-ORD-07:** Customer dapat melihat daftar dan detail order milik sendiri
+- **FR-ORD-09:** Customer dapat melihat daftar dan detail order milik sendiri
   tanpa mengakses order customer lain.
+- **FR-ORD-10:** Order yang belum berhasil dibayar kedaluwarsa 24 jam setelah
+  dibuat. Expiry mengubah status menjadi `expired` dan melepas reservasi stok
+  tepat satu kali secara idempotent.
 
 ### 4.5 Pembayaran
 
-- **FR-PAY-01:** Payment dibuat lewat adapter provider yang dipilih setelah
-  keputusan bisnis; secret provider hanya berada di server/environment.
-- **FR-PAY-02:** Checkout menyediakan referensi/idempotency agar retry jaringan
-  tidak menciptakan order ganda.
+- **FR-PAY-01:** Integrasi payment gateway tidak termasuk fondasi order MVP.
+  Provider, metode, dan alur pembayaran harus disetujui terpisah; sampai itu
+  dilakukan, tidak ada asumsi gateway atau status paid otomatis.
+- **FR-PAY-02:** Setelah integrasi disetujui, payment create memakai reference/
+  idempotency provider agar retry jaringan tidak membuat payment attempt ganda.
 - **FR-PAY-03:** Status pembayaran diperbarui dari response provider yang
   diverifikasi dan webhook, bukan redirect/browser callback saja.
 - **FR-PAY-04:** Webhook memverifikasi signature dan identitas transaksi,
@@ -174,21 +188,24 @@ user yang login.
 - **FR-INV-01:** Stok tersedia bersumber dari varian dan tidak boleh kurang dari
   nol.
 - **FR-INV-02:** Checkout mengunci baris varian dan membuat reservasi atomik
-  dengan masa berlaku yang dikonfigurasi.
+  selama 24 jam sejak order dibuat.
 - **FR-INV-03:** Pembayaran sukses mengubah reservasi menjadi penjualan; order
-  expired/cancelled melepaskan reservasi satu kali.
+  unpaid yang expired atau dibatalkan melepaskan reservasi satu kali secara
+  idempotent. Capture setelah pembayaran hanya diaktifkan bersama integrasi
+  pembayaran yang disetujui.
 - **FR-INV-04:** Setiap perubahan stok/reservasi dicatat pada ledger dengan
   actor/reason/reference yang dapat ditelusuri.
 - **FR-INV-05:** Perubahan manual oleh admin divalidasi permission dan alasan.
 
 ### 4.7 Pengiriman dan pemenuhan
 
-- **FR-SHIP-01:** Ongkir/layanan diminta melalui shipping adapter dengan alamat,
-  berat/dimensi yang tersedia, dan pilihan service.
-- **FR-SHIP-02:** Quote memiliki validity/expiry dari provider jika tersedia;
-  checkout menguji ulang quote sebelum membuat order.
+- **FR-SHIP-01:** Ongkir MVP adalah flat Rp10.000 per order, berasal dari
+  konfigurasi server, ditampilkan terpisah, dan tidak bergantung alamat,
+  berat, atau jumlah produk.
+- **FR-SHIP-02:** Ongkir disimpan sebagai snapshot order. Pemilihan kurir,
+  shipping quote, dan shipping aggregator bukan bagian dari checkout MVP.
 - **FR-SHIP-03:** Shipment dibuat setelah order berstatus pembayaran sah dan
-  operator/otomasi memulai fulfillment.
+  operator/otomasi memulai fulfillment; provider fulfillment belum dipilih.
 - **FR-SHIP-04:** Tracking disimpan sebagai snapshot/reference provider dan
   status internal dinormalisasi. Provider tidak dipilih pada dokumen ini.
 - **FR-SHIP-05:** Admin dapat meninjau order, konfirmasi proses/pick-pack,
@@ -229,9 +246,10 @@ shipment delivered hanya dari order completed atau payment paid.
 2. Harga authoritative dari server. Perubahan harga setelah cart dibuat
    ditampilkan kembali sebelum order dibuat.
 3. Satu order mengandung satu snapshot alamat dan item pada saat transaksi.
-4. Stok divalidasi dan direservasi pada pembuatan order menggunakan row lock;
-   stok fisik dikurangi saat pembayaran dikonfirmasi. Definisi reservasi dan
-   expiry harus dikonfigurasi sebelum transaksi produksi.
+4. Stok divalidasi dan direservasi pada pembuatan order menggunakan row lock
+   selama 24 jam. Order unpaid menjadi `expired`; release stok idempotent.
+   Stok fisik dikurangi saat pembayaran terverifikasi melalui integrasi yang
+   disetujui.
 5. Callback browser tidak membuktikan pembayaran. Webhook/rekonsiliasi server
    yang terverifikasi menentukan status.
 6. Order yang sudah paid tidak expired otomatis. Pembatalan paid memerlukan
@@ -240,30 +258,32 @@ shipment delivered hanya dari order completed atau payment paid.
    harus memvalidasi state saat ini dan menjaga data finansial konsisten.
 8. Hard delete dilarang untuk user/order/payment/inventory yang dibutuhkan
    historis atau audit; gunakan soft-delete/archive dan snapshot.
-9. Promosi/kupon hanya aktif setelah aturan, stackability, expiry, usage limit,
-   dan kasus refund disetujui.
+9. MVP tidak menerapkan pajak otomatis atau sistem diskon, voucher, maupun
+   kode promo. Fitur tersebut memerlukan persetujuan dan scope lanjutan.
 10. Tidak menampilkan alamat/kontak kebijakan fiktif.
 
 ## 6. Feature prioritization
 
-### MVP — jalur pembelian yang dapat dioperasikan
+### MVP — fondasi checkout dan order
 
-MVP dianggap complete setelah alur browse → login → varian → cart → quote
-shipping → order → payment sandbox/production-approved → webhook → fulfillment
-manual → tracking status dasar berhasil diuji. Rilis payment produksi tetap
-tergantung persetujuan komersial dan deployment checklist.
+Order MVP mencakup alur browse → login → varian → cart → pilih alamat → review
+checkout → order dengan snapshot dan reservasi stok 24 jam → order history,
+cancellation, dan expiry. Ongkir flat Rp10.000 per order; total hanya subtotal
+produk + ongkir. Payment gateway dan shipping provider tidak diasumsikan dan
+tetap menjadi persetujuan/integrasi terpisah sebelum transaksi berbayar dapat
+diaktifkan.
 
 - Catalog product/variant/image/category, pagination, search/filter.
-- Customer registration, login, reset password; verifikasi email sesuai
-  kebijakan keamanan/operasional yang disepakati.
+- Customer registration, login, reset password; verifikasi email tersedia
+  tetapi tidak wajib untuk checkout MVP.
 - Alamat customer ownership-scoped.
 - Cart persisten account-only.
-- Checkout dengan server calculation, inventory reservation/expiry, order
-  snapshots dan idempotency.
-- Satu payment gateway setelah provider dipilih; sandbox dan signature webhook.
-- Satu shipping aggregator setelah provider dipilih, atau proses manual yang
-  secara eksplisit didokumentasikan jika aggregator belum siap.
-- Admin catalog + order/payment/shipment operations dan audit minimal.
+- Checkout dengan server calculation, ongkir flat dari konfigurasi, inventory
+  reservation/expiry, order snapshots dan idempotency.
+- Order history, ownership, cancellation unpaid, dan expiry idempotent.
+- Payment gateway dan webhook hanya setelah provider/alur disetujui pada tahap
+  terpisah; fulfillment provider juga belum dipilih.
+- Admin catalog + order operations dan audit minimal.
 - Logging, queue, backup, monitoring operasional dasar, security dan testing.
 
 ### Pengembangan lanjutan
@@ -298,9 +318,10 @@ tergantung persetujuan komersial dan deployment checklist.
 - **File upload:** allowlist format/ukuran, verifikasi MIME/content, random
   storage key, jangan menerima executable, public/private disk sesuai kebutuhan,
   otorisasi download private, hapus/retensi tanpa menghapus file yang direferensikan.
-- **Business integrity:** server hitung harga, discount, ongkir, pajak dan total;
-  validasi currency/provider amount/reference; lock stok; jangan percaya field
-  status maupun total client.
+- **Business integrity:** server hitung harga dan ongkir dari konfigurasi; total
+  MVP = subtotal + ongkir flat Rp10.000, tanpa pajak atau diskon otomatis.
+  Validasi currency/provider amount/reference saat payment integration diaktifkan;
+  lock stok; jangan percaya field status maupun total client.
 - **Webhook:** signature verification mengikuti provider, timestamp/replay
   control bila tersedia, event unique key, idempotent handler, minimal data,
   log redaction dan manual reconciliation.
@@ -315,7 +336,9 @@ tergantung persetujuan komersial dan deployment checklist.
 
 Baseline awal; sesuaikan setelah ada data trafik, risiko fraud, dan karakter
 provider. Gunakan middleware bernama/konfigurasi terpusat, bukan limiter global
-yang tanpa sengaja memblokir integrasi.
+yang tanpa sengaja memblokir integrasi. Batas untuk shipping quote dan coupon
+validation hanya berlaku jika fitur/provider tersebut disetujui dan diaktifkan;
+keduanya bukan endpoint checkout MVP.
 
 | Endpoint/aktivitas | Baseline |
 |---|---:|
@@ -326,8 +349,8 @@ yang tanpa sengaja memblokir integrasi.
 | Product search | 60 requests/minute |
 | Cart operations | 30 requests/minute |
 | Checkout | 5 requests/minute |
-| Shipping rate request | 20 requests/minute |
-| Coupon validation | 10 requests/minute |
+| Shipping quote (future integration) | 20 requests/minute |
+| Coupon validation (future feature) | 10 requests/minute |
 | Sensitive admin actions | 30 requests/minute |
 
 Gunakan key berdasarkan **IP** untuk visitor/login/pre-auth; **user ID** untuk
@@ -387,8 +410,8 @@ nilainya dan burst handling disepakati per provider dan tidak membuang event.
   dan provider mapping.
 - Feature tests untuk account, cart, checkout, order ownership dan admin role.
 - Authorization tests: role salah, user lain, ID tampering dan inactive record.
-- Sandbox tests payment/shipping; signature valid/tidak valid, duplicate,
-  out-of-order, retry dan amount mismatch.
+- Setelah integrasi disetujui, sandbox tests payment/shipping mencakup signature
+  valid/tidak valid, duplicate, out-of-order, retry dan amount mismatch.
 - Inventory concurrency tests menggunakan MySQL/config setara production;
   SQLite test saja tidak cukup membuktikan row-lock behavior.
 - Queue failed-job/retry, scheduled expiry dan order reconciliation tests.
@@ -407,29 +430,34 @@ nilainya dan burst handling disepakati per provider dan tidak membuang event.
 | Webhook signature invalid | Tolak, log metadata yang tidak sensitif, alert jika berulang; tidak mengubah transaksi |
 | Webhook duplicate | Return acknowledgement sesuai kontrak provider tanpa menggandakan efek |
 | Provider event late/conflict | Catat, masuk rekonsiliasi/payment_review; jangan fulfill otomatis |
-| Shipping quote/booking gagal | Jangan klaim order terkirim; beri status operasional dan jalur retry/manual |
+| Ongkir tidak dapat dimuat dari konfigurasi | Gagalkan checkout secara jelas; jangan gunakan tarif fallback yang tidak sah |
+| Shipping booking gagal (integrasi lanjutan) | Jangan klaim order terkirim; beri status operasional dan jalur retry/manual |
 | Unauthorized/ownership mismatch | Deny, respons aman tanpa membocorkan keberadaan record bila perlu |
 | Unexpected exception | Log correlation ID, tampilkan pesan generik, jangan expose stack trace/secrets |
 
 ## 9. Acceptance criteria
 
-### MVP release gate
+### Order MVP release gate (Phase 3.1–3.4)
 
 - Catalog, category, product, variant, dan image hanya menampilkan data aktif
   yang tervalidasi; pagination/search/filter berfungsi.
-- Registration/login/reset, account-only checkout, session security, role
-  protection dan resource ownership diuji.
+- Registration/login/reset, account-only checkout tanpa syarat verifikasi email,
+  session security, role protection dan resource ownership diuji.
 - Customer tidak bisa mengubah harga, stok, total, payment status, atau order milik orang lain melalui request client.
-- Checkout membuat tepat satu order untuk idempotency key; snapshot harga dan
-  alamat tersimpan; concurrency tidak membuat stok negatif/oversold.
-- Payment sandbox end-to-end termasuk signature webhook, duplicate/retry,
-  failure, expiry dan rekonsiliasi diuji.
-- Shipping quote/fulfillment mengikuti adapter; jika manual, alur manual
-  terdokumentasi dan tidak mengklaim integrasi otomatis.
+- Checkout membuat tepat satu order per idempotency key; ongkir selalu Rp10.000
+  dari konfigurasi dan tersimpan sebagai snapshot; total tepat subtotal + ongkir,
+  tanpa pajak/diskon otomatis.
+- Nomor order sesuai format dan unik; reservation 24 jam, expiry/cancellation
+  release stok idempotent; concurrency tidak membuat stok negatif/oversold.
+- Tidak ada payment gateway atau shipping quote yang dianggap tersedia pada
+  order MVP.
 - Admin dapat melakukan operasi sesuai permission dan semua aksi sensitif
   diaudit.
 - Backup/restore diuji, queue failure dimonitor, deployment checklist selesai.
 - Design responsive/accessibility mengikuti [Design System.md](./Design%20System.md).
+
+Integrasi pembayaran, webhook, sandbox, dan persetujuan produksi menjadi release
+gate terpisah setelah provider serta alur bisnis disetujui.
 
 ### Acceptance tiap perubahan
 

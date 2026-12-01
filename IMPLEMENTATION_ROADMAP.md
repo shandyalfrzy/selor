@@ -10,8 +10,8 @@ acceptance criteria dan tesnya harus lulus.
 | 0 | Audit & foundation | Scope, schema mapping, security baseline dan keputusan TBD siap |
 | 1 | Product catalog & inventory | Catalog variant dan stok dapat dipercaya |
 | 2 | Customer auth & cart | Account-only cart, ownership, throttle |
-| 3 | Checkout & payment | Order/payment sandbox end-to-end dan webhook idempotent |
-| 4 | Shipping & fulfillment | Quote, shipment, tracking atau fallback manual disetujui |
+| 3 | Checkout, order & reservation | Review, order snapshot, stok 24 jam, cancellation dan expiry idempotent |
+| 4 | Shipping & fulfillment | Booking/tracking provider setelah disetujui; ongkir MVP tetap flat |
 | 5 | Admin management & reporting | Operasi order/catalog aman dan auditable |
 | 6 | Hardening & production launch | Reliability, privacy, security dan release gate |
 | 7 | Advanced features & growth | Promo/returns/analytics sesuai bukti bisnis |
@@ -187,16 +187,17 @@ rate-limit boundary tests dan mobile keyboard/accessibility checks.
   diterapkan ke database operasional `selor_db` (batch 4) setelah backup penuh
   `selor_db_pre_phase2_2026-12-01_10-27-11.sql` dan verifikasi baseline.
 - Verification email terkirim melalui Laravel notification; environment lokal
-  memakai mail driver `log`. Verifikasi belum menjadi syarat cart; keputusan
-  rilis menetapkannya sebagai syarat checkout pada Phase 3.
+  memakai mail driver `log`. Verifikasi email tidak menjadi syarat cart maupun
+  checkout MVP; customer cukup memiliki akun dan berhasil login.
 - Checkout, order, payment, shipping, reservation, dan guest cart tetap di luar
   scope Phase 2.
 
-## Phase 3 — Checkout, Order & Payment (bertahap)
+## Phase 3 — Checkout, Order & Reservation (bertahap)
 
-Phase 3 tidak diimplementasikan sebagai satu rilis besar. Checkout, order, dan
-inventory reservation harus dapat berjalan dan diuji lebih dulu; payment gateway
-menjadi tahap terpisah setelah provider dan alur bisnisnya disetujui.
+Keputusan bisnis MVP pada bagian ini sudah final. Phase 3.1–3.4 membangun
+checkout review, order, reservation, order history, cancellation, dan expiry.
+Payment gateway tetap menjadi tahap terpisah setelah provider dan alur bisnis
+disetujui; tidak ada payment provider atau shipping aggregator yang diasumsikan.
 
 **Gerbang UI:** refinement pada [Design System.md](./Design%20System.md) §14
 (UI-1 sampai UI-6) harus disetujui dan dieksekusi sebelum halaman checkout Phase 3
@@ -204,35 +205,50 @@ dibangun, agar UI checkout tidak mewarisi pola lama yang dilarang.
 
 ### Objectives
 
-Membuat order snapshot, reservation, dan status order yang dapat dipercaya tanpa
-mengarang ongkir, pajak, atau status pembayaran. Payment hanya diaktifkan setelah
-provider, fee, expiry, refund, dan kontrak webhook diputuskan.
+Membuat order snapshot, reservation 24 jam, dan status order yang konsisten.
+Ongkir MVP Rp10.000 flat per order berasal dari konfigurasi server. Total adalah
+subtotal produk + ongkir, tanpa pajak otomatis atau diskon/promo. Payment
+gateway dan fulfillment provider tidak termasuk fondasi order MVP.
 
-### 3.0 Decision gates (blocking sebelum tahap terkait)
+### 3.0 Approved business decisions (resolved)
 
-1. Aturan shipping sementara: manual flat rate, free shipping, atau quote
-   service yang disetujui. Jangan memilih aggregator; jangan mengarang ongkir.
-2. Durasi expiry reservation dan order (`pending_payment`).
-3. Format `order_number` yang non-sekuensial.
-4. Kebijakan tax dan discount; default 0 sampai aturan disetujui.
-5. Apakah verifikasi email wajib sebelum checkout (keputusan rilis: ya).
-6. Provider payment, metode, fee, refund, dan sandbox — hanya untuk 3.5.
+Keputusan final, bukan blocker implementasi:
+
+1. Ongkir flat Rp10.000 per order, tidak bergantung alamat, berat, atau jumlah
+   produk; tarif disimpan sebagai snapshot dan nilainya dibaca dari konfigurasi,
+   bukan hardcoded di business logic.
+2. Reservation berlaku 24 jam sejak order dibuat; unpaid order menjadi
+   `expired` dan stok dikembalikan secara idempotent.
+3. Nomor order `SEL-YYYYMMDD-XXXXXX`, suffix enam digit dari allocator
+   collision-safe, serta unique constraint database.
+4. Tidak ada pajak otomatis, sistem diskon, voucher, atau kode promo pada MVP;
+   total tepat subtotal produk + ongkir.
+5. Verifikasi email tidak wajib; akun dan login customer wajib.
+
+Provider payment, metode, fee, refund flow, sandbox, dan kontrak webhook tetap
+blocking hanya untuk tahap 3.5.
 
 ### 3.1 Schema dan domain foundation
 
-- Migration `orders`, `order_items`, dan `idempotency_keys` sesuai
+- Migration `orders`, `order_items`, `idempotency_keys`, dan
+  `order_number_sequences` sesuai
   DATABASE_DESIGN; tambahkan FK `inventory_reservations.order_id`,
   `inventory_reservations.order_item_id`, dan `inventory_movements.order_id`.
 - Index/unique: `order_number`, `(user_id, operation, key)`, `(provider,
   provider_reference)` bila relevan, `(status, expires_at)`.
-- Model, status enum/constant, money helper, dan order number generator.
+- Model, status enum/constant, money helper, dan database-backed daily order
+  number counter/allocator. Alokasi dilakukan atomik; nomor tetap dilindungi
+  unique constraint. Gagal eksplisit jika suffix enam digit habis.
 - Tidak ada mutasi data katalog/user. Migration harus reversible dengan aman.
 
 ### 3.2 Checkout review dan validasi server
 
-- Route `GET /checkout` hanya untuk customer login, aktif, dan terverifikasi.
-- Tampilkan pemilihan alamat milik customer, ringkasan cart dari server, dan
-  peringatan perubahan harga/stok.
+- Route `GET /checkout` hanya untuk customer login dan aktif; email verification
+  tidak diwajibkan.
+- Tampilkan pemilihan alamat milik customer, ringkasan cart dari server, ongkir
+  flat Rp10.000 terpisah, dan peringatan perubahan harga/stok.
+- Total review adalah subtotal produk + ongkir; jangan tampilkan pajak/diskon/
+  promo sebagai komponen yang aktif pada MVP.
 - `CheckoutReviewService` memuat ulang cart, varian, harga, status, dan stok;
   mengembalikan daftar issue tanpa membuat reservasi atau mengubah data.
 - Alamat default dapat dipilih; customer dapat menambah alamat dari halaman ini.
@@ -242,23 +258,31 @@ provider, fee, expiry, refund, dan kontrak webhook diputuskan.
 
 - Route `POST /checkout` dengan idempotency key dan payload hash.
 - Satu DB transaction: kunci varian dengan `lockForUpdate` pada urutan ID stabil,
-  validasi `stock_on_hand - stock_reserved`, buat order + order_items + snapshot
-  alamat, buat reservation `active`, tambah `stock_reserved`, tulis movement
-  `reserved`, tandai cart `converted`, lalu commit.
+  validasi `stock_on_hand - stock_reserved`, alokasikan nomor order melalui
+  counter harian, buat order + order_items + snapshot alamat/ongkir/total,
+  set `expires_at = created_at + 24 hours`, buat reservation `active` dengan
+  deadline yang sama, tambah `stock_reserved`, tulis movement `reserved`,
+  tandai cart `converted`, lalu commit.
 - Harga server authoritative (`price_override` else `base_price`); total client
   diabaikan.
+- `grand_total = subtotal + shipping_total`; `discount_total = 0` dan
+  `tax_total = 0` pada MVP.
 - Varian inactive, legacy/unallocated, terhapus, atau stok 0 ditolak.
 - Retry key/payload sama mengembalikan order yang sama; payload beda ditolak 409.
 - Jangan memanggil gateway di dalam transaction.
-- Order creation hanya diaktifkan setelah decision gate shipping disetujui.
+- Tarif ongkir dibaca dari konfigurasi server dan disimpan sebagai snapshot;
+  konfigurasi invalid/missing menggagalkan checkout tanpa fallback.
+- Format nomor order wajib tepat `SEL-YYYYMMDD-XXXXXX`; cek ownership tetap
+  memakai user/order relationship, bukan nomor order.
 
 ### 3.4 Order history, cancellation, dan expiry
 
 - `GET /account/orders` dan detail order dengan ownership policy.
-- Pembatalan order `pending_payment` yang belum dibayar: release reservation
-  tepat satu kali, tulis movement `release`, set order `cancelled`.
-- Scheduler expiry melepas reservation `active` yang kedaluwarsa dan set order
-  `expired`; idempotent dan aman dijalankan berulang.
+- Pembatalan order `pending_payment` unpaid: release reservation tepat satu kali,
+  tulis movement `release`, set order `cancelled`.
+- Scheduler memproses order/reservation pada `expires_at = created_at + 24
+  hours`; unpaid order menjadi `expired`, stok dikembalikan tepat satu kali,
+  dan job idempotent saat dijalankan berulang.
 - Order yang sudah dibayar tidak dibatalkan otomatis; menunggu kebijakan refund.
 
 ### 3.5 Payment integration (persetujuan terpisah)
@@ -275,38 +299,47 @@ provider, fee, expiry, refund, dan kontrak webhook diputuskan.
 
 ### Dependencies
 
-Phase 1 inventory, Phase 2 customer/addresses/cart, decision gates 3.0, dan
-sandbox access untuk 3.5. Shipping quote harus nyata atau proses manual yang
-disetujui; jangan pura-pura menghitung ongkir.
+Phase 1 inventory, Phase 2 customer/addresses/cart, dan konfigurasi server untuk
+tarif flat shipping. Provider approval dan sandbox access hanya menjadi
+dependency tahap 3.5.
 
 ### Expected output
 
-3.1–3.4: checkout account-only dengan order, reservation, status, pembatalan, dan
-expiry yang konsisten tanpa payment gateway. 3.5: sandbox payment end-to-end
-setelah provider disetujui.
+3.1–3.4: checkout account-only dengan order, snapshot ongkir, reservation,
+status, order history, cancellation, dan expiry yang konsisten tanpa payment
+gateway. 3.5: payment integration end-to-end setelah provider dan flow disetujui.
 
 ### Acceptance criteria
 
 - Retry checkout dengan key/payload sama mengembalikan order sama; payload beda
   memakai key sama ditolak.
-- Client tidak dapat mengubah harga, discount, shipping amount, currency, atau
-  total.
+- Client tidak dapat mengubah harga, shipping amount, currency, atau total;
+  ongkir berasal dari konfigurasi dan snapshot order.
+- Untuk setiap order, `shipping_total = Rp10.000`, `tax_total = 0`,
+  `discount_total = 0`, dan `grand_total = subtotal + shipping_total`.
+- Order number memenuhi format dan unik; allocator aman terhadap request
+  concurrent dan tidak dipakai untuk authorization.
 - Parallel last-unit purchases tidak oversell dan tidak menghasilkan stok negatif.
 - Ownership order/alamat/cart ditegakkan di server.
 - Reservation release/capture tepat satu kali dan ledger cocok dengan counters.
 - Order yang belum dibayar dapat dibatalkan/expired tanpa double release.
-- Payment success hanya terkonfirmasi dari server-verifiable event/reconciliation
-  (3.5).
+- Tidak ada payment success atau provider request sebelum integrasi 3.5 disetujui;
+  ketika aktif nanti, payment hanya dikonfirmasi melalui event/reconciliation
+  server-verifiable.
 - Guest checkout dan pemilihan provider tanpa persetujuan tetap di luar scope.
 
 ### Testing requirements
 
-Unit money/status/number generator; checkout feature dan security tests; MySQL
-concurrency test untuk last unit dan idempotency; ownership/authorization tests;
-expiry/cancellation idempotency; untuk 3.5: webhook signature/duplicate/replay/
-out-of-order/amount mismatch, queue retries/failed jobs, dan reconciliation.
+Unit money/status/order-number allocator; checkout feature dan security tests;
+MySQL concurrency test untuk last unit, counter, dan idempotency; ownership/
+authorization tests; expiry/cancellation idempotency. Untuk 3.5: webhook
+signature/duplicate/replay/out-of-order/amount mismatch, queue retries/failed
+jobs, dan reconciliation.
 
 ## Phase 4 — Shipping Integration & Order Fulfillment
+
+Tahap ini mengintegrasikan booking/tracking kurir setelah provider disetujui.
+Integrasi tidak mengubah ongkir flat Rp10.000 MVP tanpa keputusan bisnis baru.
 
 ### Objectives
 
@@ -318,8 +351,9 @@ terpilih serta proses operasi nyata.
 1. Konfirmasi aggregator, service/kurir, asal kirim, alamat region master,
    weight/dimensions, quote validity, booking/cancel/tracking API.
 2. Implement `ShippingProvider` contract dan adapter; normalize error/status.
-3. Shipping rate request validation, 20/minute baseline, timeout, retry dan
-   circuit/error presentation.
+3. Shipping quote/price integration hanya jika ada keputusan bisnis terpisah;
+   jika diaktifkan, rate request validation, 20/minute baseline, timeout, retry,
+   dan circuit/error presentation tidak mengubah ongkir MVP yang telah disetujui.
 4. Persist quote/service/fee/expiry; revalidate saat checkout.
 5. Shipment creation setelah order paid/confirmed; manual fallback documented
    jika integrasi belum dipilih/disetujui.
@@ -500,10 +534,14 @@ checkout/payment/inventory.
 
 ## Definition of MVP and release sequencing
 
-- **MVP engineering slice:** catalog variants/inventory + customer account/cart
-  + order/payment sandbox + webhook + fulfillment manual/selected adapter.
-- **MVP production:** seluruh Phase 0–6 acceptance dan provider/legal/operations
-  approval. Sandbox success saja bukan persetujuan production.
+- **Order MVP engineering slice:** catalog variants/inventory + customer
+  account/cart + checkout review + order/reservation + order history,
+  cancellation, dan expiry. Payment gateway tetap terpisah sampai provider serta
+  flow disetujui.
+- **Paid-commerce production release:** seluruh Phase 0–6 acceptance dan
+  provider/legal/operations approval, termasuk payment integration yang
+  disetujui. Order MVP tanpa payment provider belum mengaktifkan pembayaran
+  online.
 - Fase dapat mengulang refinement, namun dependency domain tidak dilewati:
   payment tidak boleh mendahului inventory/idempotency; fulfillment tidak boleh
   mendahului paid-order state; launch tidak boleh mendahului restore/reconciliation.

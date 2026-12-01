@@ -70,8 +70,9 @@ sequenceDiagram
   admin maupun akun customer lain.
   Email verification memakai signed URL Laravel notifications; environment lokal
   memakai mail driver `log`, sehingga tidak ada klaim pengiriman nyata.
-- Verifikasi email belum memblokir cart pada Phase 2; kebijakan yang
-  didokumentasikan adalah verifikasi menjadi syarat checkout pada Phase 3.
+- Verifikasi email tersedia, tetapi tidak memblokir cart maupun checkout MVP.
+  Customer wajib memiliki akun dan berhasil login; verifikasi dapat
+  dikembangkan setelah MVP.
 - Rate limit terpusat: login 5/menit per hash email + IP, registrasi 3/menit per
   IP, forgot password 3/menit per IP, resend verification 3/menit per user, cart
   30/menit per user.
@@ -183,39 +184,20 @@ memerlukan actor, alasan, dan tidak boleh mengurangi stok di bawah reservasi.
 - Alamat memakai soft delete dan `country_code` default `ID`; validasi mencakup
   telepon, kode pos lima digit, dan batas panjang field.
 
-## 4. Shipping rate quote
+## 4. Shipping amount (Phase 3 MVP)
 
-```mermaid
-sequenceDiagram
-    actor C as Customer
-    participant W as Storefront
-    participant S as Shipping Service
-    participant P as Shipping Adapter
-    participant X as Aggregator (TBD)
+Ongkir MVP adalah flat **Rp10.000 per order**. Nilainya sama untuk semua alamat,
+berat, dan jumlah produk. Customer melihat ongkir sebagai baris terpisah pada
+ringkasan checkout; nilai yang sama disimpan sebagai `orders.shipping_total`
+snapshot.
 
-    C->>W: Pilih alamat/tujuan
-    W->>S: Request quote (destination + variant quantities)
-    S->>S: Authenticate, ownership, validate and throttle
-    S->>P: Normalized quote request
-    P->>X: Provider request with timeout
-    X-->>P: Available services, fee, expiry
-    P-->>S: Normalized options
-    S-->>W: Sanitized options + quote reference/expiry
-    C->>W: Select service
-    W->>S: Save selection for checkout review
-```
+Tarif dibaca dari konfigurasi server, bukan hardcoded di business logic.
+Konfigurasi yang hilang atau tidak valid menggagalkan checkout dengan error
+eksplisit; jangan menggunakan nilai fallback, meminta quote aggregator, atau
+mengubah total dari input client. Pengiriman fisik/kurir dan aggregator tetap
+belum dipilih dan berada di luar kalkulasi ongkir order MVP.
 
-Rate response dihitung server-side menggunakan alamat dan dimensi/berat yang
-tersedia. Simpan quote ID, service code, amount, provider dan waktu expiry;
-jangan mempercayai client hanya mengirim nilai ongkir. Jika quote expired,
-alamat/isi cart berubah, atau provider memberi total berbeda, hitung ulang dan
-minta customer mengonfirmasi total terbaru.
-
-Kegagalan provider ditampilkan sebagai tidak tersedia sementara; jangan
-menampilkan tarif perkiraan seolah tarif final. Retry terbatas dengan timeout;
-hindari mengunci database selama network request.
-
-## 5. Checkout, order creation, payment
+## 5. Checkout review dan order creation (Phase 3 MVP)
 
 ```mermaid
 sequenceDiagram
@@ -223,54 +205,57 @@ sequenceDiagram
     participant UI as Checkout UI
     participant O as Order/Checkout Service
     participant DB as MySQL
-    participant Pay as Payment Adapter
-    participant G as Gateway (TBD)
+    participant Config as Server configuration
 
-    C->>UI: Confirm cart, address, service, idempotency key
+    C->>UI: Review cart, choose owned address
     UI->>O: POST checkout + CSRF
     O->>O: Authenticate, ownership, throttle and validate
     O->>DB: Begin transaction; reserve idempotency key
     O->>DB: Lock variants in stable ID order
     O->>DB: Reload status, price, stock and cart
-    O->>O: Revalidate shipping quote and approved discounts
-    O->>O: Calculate all totals on server
-    O->>DB: Create order + immutable items/address snapshot
-    O->>DB: Reserve stock + reservation rows + inventory ledger
+    O->>DB: Verify address belongs to customer
+    O->>Config: Read flat shipping amount
+    O->>O: Calculate subtotal + Rp10,000 shipping; tax/discount = 0
+    O->>DB: Lock/increment daily order-number counter
+    O->>DB: Create order + immutable items/address/amount snapshots
+    O->>DB: Reserve stock for 24 hours + reservation rows + ledger
     O->>DB: Mark cart converted; link idempotency result
     O->>DB: Commit
-    O->>Pay: Create payment outside DB lock (idempotent)
-    Pay->>G: Provider create-payment request
-    G-->>Pay: Provider reference/instructions
-    Pay-->>O: Normalized pending payment
-    O->>DB: Persist payment attempt
-    O-->>UI: Order number + payment instructions/status
-    UI-->>C: Show amount, expiry, next action
+    O-->>UI: Order number + total snapshot + expiry/status
+    UI-->>C: Show pending order and 24-hour reservation deadline
 ```
 
 ### Required sequence and guarantees
 
-1. Customer harus login; cart milik customer, tidak kosong, dan alamat milik
-   customer.
-2. Client hanya mengirim variant IDs, quantity, address ID, pilihan service,
-   quote/reference, dan idempotency key. Server reload seluruh harga/katalog.
-3. Server memvalidasi kupon (bila diaktifkan), quote validity, destination,
-   currency, stock dan total. Total yang dikirim client diabaikan.
-4. Dalam satu DB transaction: lock variant rows pada urutan stabil, validasi
-   `stock_on_hand - stock_reserved`, buat order dan snapshots, buat inventory
-   reservations, update reserved counter, tulis movements dan idempotency key,
-   lalu commit.
-5. Jangan memanggil gateway saat row lock/DB transaction masih terbuka. Payment
-   creation dilakukan setelah commit dengan idempotency. Provider timeout harus
-   dapat dicari berdasarkan idempotency/reference sebelum mencoba create ulang.
-6. Order dimulai `pending_payment`; payment attempt `pending`; reservation
-   `active`, memiliki `expires_at`. Durasi expiry adalah TBD dan harus menjadi
-   konfigurasi server.
+1. Customer harus login; email verification tidak diwajibkan. Cart harus milik
+   customer, tidak kosong, dan alamat yang dipilih harus dimiliki customer.
+2. Client hanya mengirim variant IDs, quantity, address ID, dan idempotency key.
+   Server memuat ulang seluruh harga/katalog; nilai finansial dari client
+   diabaikan.
+3. Server memvalidasi status produk/varian, harga saat ini, kepemilikan alamat,
+   quantity, stok, dan konfigurasi ongkir. Tidak ada kupon, shipping quote,
+   pajak otomatis, atau diskon pada MVP.
+4. Total dihitung server: `subtotal + shipping_total`; `shipping_total` berasal
+   dari konfigurasi flat Rp10.000 per order. Simpan `tax_total = 0` dan
+   `discount_total = 0`.
+5. Dalam satu DB transaction: reserve idempotency key, lock variant rows pada
+   urutan stabil, alokasikan nomor order dari daily counter, buat order/items/
+   address/amount snapshots, buat reservation 24 jam, update reserved counter,
+   tulis movements, tandai cart converted, lalu commit.
+6. Order dimulai `pending_payment`; reservation `active` dengan
+   `expires_at = order creation + 24 hours`. Payment gateway belum terintegrasi
+   pada fondasi order MVP; jangan menampilkan payment instruction atau
+   menganggap order paid.
 7. Jika request checkout terulang dengan key dan payload sama, kembalikan order
    yang sama. Jika key sama dengan request hash berbeda, tolak conflict.
-8. Jika stok berubah sebelum commit, rollback seluruh order/reservasi dan minta
-   customer memperbarui cart. Jika gateway create gagal setelah order commit,
-   simpan error/status, retry/reconcile dengan idempotency, atau release melalui
-   expiry/cancel policy. Hindari order/payment duplikat.
+8. Jika stok/validasi berubah sebelum commit, rollback seluruh order/reservasi
+   dan minta customer memperbarui checkout. Jika konfigurasi ongkir gagal,
+   hentikan transaksi tanpa fallback. Payment create/webhook hanya pada tahap
+   integrasi terpisah setelah provider dan alurnya disetujui.
+9. Format nomor order `SEL-YYYYMMDD-XXXXXX` menggunakan tanggal pada timezone
+   aplikasi dan suffix enam digit dari counter database yang dialokasikan
+   atomik. Unique constraint wajib; nomor ini bukan otorisasi atau pengganti
+   pengecekan ownership.
 
 ### Race dan edge cases
 
@@ -278,14 +263,19 @@ sequenceDiagram
   yang lain mendapat insufficient stock. Tidak ada negative stock.
 - Admin mengubah harga saat customer checkout: server memakai harga saat
   transaksi, menampilkan perbedaan dan meminta review/confirm sesuai kebijakan.
-- Quote shipping berubah/expired: jangan membuat order pada total lama.
+- Ongkir tidak bergantung perubahan alamat/berat/jumlah item; konfigurasi tarif
+  yang tidak tersedia menghentikan checkout.
 - Database commit berhasil tetapi HTTP response hilang: idempotency key
   mengembalikan hasil order yang telah dibuat.
-- Payment initiation timeout: cek gateway menggunakan external reference/key
-  sebelum attempt baru.
+- Counter dan unique constraint mencegah nomor order ganda saat request
+  bersamaan; exhaustion enam digit harus gagal eksplisit, bukan mengubah format.
 - Cart diubah sesudah order dibuat: order snapshot tidak berubah.
 
-## 6. Payment webhook dan inventory capture
+## 6. Payment integration, webhook dan inventory capture (tahap terpisah)
+
+Seluruh alur pada bagian ini berada di luar order MVP. Implementasi menunggu
+persetujuan terpisah atas provider, metode, fee, timeout, refund, dan flow.
+Jangan memilih provider atau membuat payment attempt/webhook sebelum approval.
 
 ```mermaid
 sequenceDiagram
@@ -352,11 +342,11 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Pending[Order pending_payment; reservation active] --> Paid{Verified payment success before expiry?}
+    Pending[Order pending_payment; reservation active for 24 hours] --> Paid{Verified payment success before expiry?}
     Paid -->|Ya| Confirm[Capture reservation; order confirmed]
     Paid -->|Tidak / deadline reached| Expire[Lock order and reservation]
     Expire --> Check{Payment already paid?}
-    Check -->|Tidak| Release[Release reservation once; payment/order expired or cancelled]
+    Check -->|Tidak| Release[Release reservation once; order expired/cancelled]
     Check -->|Ya| Review[Set payment_review; do not auto-release sold stock]
     Pending --> Cancel[Customer/admin requests cancellation]
     Cancel --> Decision{Payment status}
@@ -364,11 +354,15 @@ flowchart TD
     Decision -->|Paid| RefundPolicy[Require approved refund/cancel policy and authorization]
 ```
 
-- Expiry job memilih pending orders yang `expires_at <= now`, lock order lalu
+- Expiry job memilih pending orders yang `expires_at <= now` (24 jam sejak order
+  dibuat), lock order lalu
   mengecek ulang payment/reservation. Release idempotent; movement unik mencegah
   double release.
-- Pending unpaid order dapat dibatalkan/expired dan reservation dilepas setelah
-  validasi state.
+- Jika belum ada payment success yang telah diverifikasi sampai deadline 24 jam,
+  order menjadi `expired`; reservation dilepas dan stok dikembalikan tepat satu
+  kali. Job aman dijalankan berulang.
+- Customer/admin dapat membatalkan order `pending_payment` sebelum expiry;
+  reservation dilepas tepat satu kali dan order menjadi `cancelled`.
 - Paid order tidak otomatis dibatalkan atau refund. Cancellation setelah payment
   tunduk kebijakan bisnis/consumer law TBD; require permission, audit, payment
   refund adapter, dan status `refund_pending` sampai konfirmasi provider.
