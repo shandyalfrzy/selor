@@ -134,6 +134,8 @@ class ProductManagementTest extends TestCase
 
         $primary = $images->firstWhere('is_primary', true);
         $replacement = $images->firstWhere('is_primary', false);
+        $this->assertSame($primary->path, $product->image);
+        Storage::disk('public')->assertExists($primary->path);
 
         $this->post(route('admin.products.images.primary', [$product, $replacement]))
             ->assertRedirect(route('admin.products.edit', $product))
@@ -153,6 +155,155 @@ class ProductManagementTest extends TestCase
         ]);
         Storage::disk('public')->assertMissing($primary->path);
         Storage::disk('public')->assertExists($replacement->path);
+    }
+
+    public function test_admin_can_replace_a_primary_image_and_keep_the_previous_image_in_the_gallery(): void
+    {
+        Storage::fake('public');
+
+        $category = Category::query()->create([
+            'name' => 'Essentials',
+            'slug' => 'essentials',
+        ]);
+        $oldPath = 'products/previous-primary.jpg';
+        Storage::disk('public')->put($oldPath, 'previous image');
+
+        $product = Product::query()->create([
+            ...$this->productAttributes($category, 'replacement'),
+            'image' => $oldPath,
+        ]);
+        $oldImage = ProductImage::query()->create([
+            'product_id' => $product->id,
+            'disk' => 'public',
+            'path' => $oldPath,
+            'alt_text' => $product->name,
+            'sort_order' => 0,
+            'is_primary' => true,
+        ]);
+
+        $this->actingAs($this->createAdminUser())
+            ->put(route('admin.products.update', $product), [
+                'category_id' => $category->id,
+                'name' => $product->name,
+                'description' => $product->description,
+                'price' => $product->price,
+                'status' => 'active',
+                'size' => $product->size,
+                'color' => $product->color,
+                'images' => [UploadedFile::fake()->image('replacement.jpg')],
+            ])
+            ->assertRedirect(route('admin.products.index'))
+            ->assertSessionHasNoErrors();
+
+        $product->refresh();
+        $oldImage->refresh();
+        $newPrimary = $product->images()->where('is_primary', true)->firstOrFail();
+
+        $this->assertNotSame($oldPath, $newPrimary->path);
+        $this->assertSame($newPrimary->path, $product->image);
+        $this->assertFalse($oldImage->is_primary);
+        $this->assertDatabaseHas('product_images', [
+            'id' => $oldImage->id,
+            'path' => $oldPath,
+            'is_primary' => false,
+        ]);
+        Storage::disk('public')->assertExists($oldPath);
+        Storage::disk('public')->assertExists($newPrimary->path);
+
+        $this->get(route('catalog.show', $product->slug))
+            ->assertOk()
+            ->assertSee('src="/storage/'.$newPrimary->path.'"', false);
+    }
+
+    public function test_admin_update_without_a_new_image_keeps_the_existing_primary_image(): void
+    {
+        Storage::fake('public');
+
+        $category = Category::query()->create([
+            'name' => 'Essentials',
+            'slug' => 'essentials',
+        ]);
+        $oldPath = 'products/unchanged-primary.jpg';
+        Storage::disk('public')->put($oldPath, 'previous image');
+
+        $product = Product::query()->create([
+            ...$this->productAttributes($category, 'unchanged'),
+            'image' => $oldPath,
+        ]);
+        $oldImage = ProductImage::query()->create([
+            'product_id' => $product->id,
+            'disk' => 'public',
+            'path' => $oldPath,
+            'alt_text' => $product->name,
+            'sort_order' => 0,
+            'is_primary' => true,
+        ]);
+
+        $this->actingAs($this->createAdminUser())
+            ->put(route('admin.products.update', $product), [
+                'category_id' => $category->id,
+                'name' => $product->name,
+                'description' => $product->description,
+                'price' => $product->price,
+                'status' => 'active',
+                'size' => $product->size,
+                'color' => $product->color,
+            ])
+            ->assertRedirect(route('admin.products.index'))
+            ->assertSessionHasNoErrors();
+
+        $product->refresh();
+        $oldImage->refresh();
+
+        $this->assertSame($oldPath, $product->image);
+        $this->assertTrue($oldImage->is_primary);
+        Storage::disk('public')->assertExists($oldPath);
+    }
+
+    public function test_invalid_image_replacement_preserves_the_existing_primary_image(): void
+    {
+        Storage::fake('public');
+
+        $category = Category::query()->create([
+            'name' => 'Essentials',
+            'slug' => 'essentials',
+        ]);
+        $oldPath = 'products/valid-primary.jpg';
+        Storage::disk('public')->put($oldPath, 'previous image');
+
+        $product = Product::query()->create([
+            ...$this->productAttributes($category, 'invalid-replacement'),
+            'image' => $oldPath,
+        ]);
+        $oldImage = ProductImage::query()->create([
+            'product_id' => $product->id,
+            'disk' => 'public',
+            'path' => $oldPath,
+            'alt_text' => $product->name,
+            'sort_order' => 0,
+            'is_primary' => true,
+        ]);
+
+        $this->actingAs($this->createAdminUser())
+            ->put(route('admin.products.update', $product), [
+                'category_id' => $category->id,
+                'name' => $product->name,
+                'description' => $product->description,
+                'price' => $product->price,
+                'status' => 'active',
+                'size' => $product->size,
+                'color' => $product->color,
+                'images' => [UploadedFile::fake()->create('invalid.pdf', 10, 'application/pdf')],
+            ])
+            ->assertSessionHasErrors('images.0');
+
+        $product->refresh();
+        $oldImage->refresh();
+
+        $this->assertSame($oldPath, $product->image);
+        $this->assertTrue($oldImage->is_primary);
+        Storage::disk('public')->assertExists($oldPath);
+        $this->assertSame(1, $product->images()->count());
     }
 
     public function test_deleting_a_product_preserves_an_image_used_by_another_product(): void

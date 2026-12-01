@@ -92,7 +92,7 @@
             </div>
             <label class="form-label mt-4" for="images">Upload image files</label>
             <input class="mt-2 block w-full text-xs text-muted file:mr-3 file:min-h-11 file:rounded-sm file:border-0 file:bg-charcoal file:px-4 file:text-xs file:font-medium file:text-white hover:file:bg-olive" id="images" name="images[]" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple data-admin-image-input @if ($hasImageError) aria-invalid="true" aria-describedby="images-error" @endif>
-            <p class="mt-2 text-xs leading-5 text-muted">JPG, JPEG, PNG, or WEBP. Up to 10 images, 2 MB each. Optional.</p>
+            <p class="mt-2 text-xs leading-5 text-muted">The first uploaded image becomes primary; existing images stay in the gallery. JPG, JPEG, PNG, or WEBP, up to 10 images at 2 MB each. Optional.</p>
             @if ($hasImageError)
                 <div id="images-error">
                     @error('image')<p class="form-error">{{ $message }}</p>@enderror

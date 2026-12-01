@@ -300,16 +300,21 @@ class ProductController extends Controller
     {
         $this->ensureLegacyPrimaryImage($product);
 
-        foreach ($uploads as $image) {
+        if ($uploads !== []) {
+            $product->images()->where('is_primary', true)->update(['is_primary' => false]);
+        }
+
+        foreach ($uploads as $index => $image) {
             $path = $image->store('products', 'public');
 
             if (! is_string($path) || $path === '') {
-                throw new RuntimeException('The product image could not be saved to public storage.');
+                throw ValidationException::withMessages([
+                    'images' => 'The product image could not be saved. Please try again.',
+                ]);
             }
 
             $storedPaths[] = $path;
-            $isPrimary = ! $product->images()->where('is_primary', true)->exists()
-                && $product->image === null;
+            $isPrimary = $index === 0;
             $product->images()->create([
                 'disk' => 'public',
                 'path' => $path,
