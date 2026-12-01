@@ -30,6 +30,7 @@ class PublicStorefrontTest extends TestCase
             'size' => 'S, M, L',
             'color' => 'Ivory',
             'published_at' => now(),
+            'is_featured' => true,
         ]);
         ProductVariant::query()->create([
             'product_id' => Product::query()->firstOrFail()->id,
@@ -43,16 +44,42 @@ class PublicStorefrontTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
+            ->assertSee('border-b border-border bg-bg py-4', false)
+            ->assertSee('class="hero-stage"', false)
+            ->assertDontSee('hero-stage--dark', false)
+            ->assertSee('btn-primary btn-slide btn-slide-primary', false)
             ->assertSee('Essentials')
             ->assertSee('Essential Tee')
             ->assertSee('Rp 189.000')
             ->assertSee('Style without boundaries.')
-            ->assertSee('Explore collection')
+            ->assertSee('Explore the collection')
             ->assertSee('The signature collection')
+            ->assertSee('Selected pieces')
             ->assertSee('images/Sélor Fashion Trio Cutout.png')
-            ->assertSee('data-section-link="products"', false)
-            ->assertSee('aria-current="location"', false)
+            ->assertSee('aria-label="Shopping cart"', false)
+            ->assertSee('aria-label="Customer account"', false)
+            ->assertSee('href="'.e(route('catalog.index', ['category' => $category->id])).'"', false)
+            ->assertDontSee('data-section-link', false)
+            ->assertDontSee('Shop now')
             ->assertSee('images/S%C3%A9lor%20Logo.png');
+    }
+
+    public function test_about_and_contact_are_standalone_pages_with_only_confirmed_contact_information(): void
+    {
+        $this->get(route('about'))
+            ->assertOk()
+            ->assertSee('Defined by Simplicity.')
+            ->assertSee('The SÉLOR approach')
+            ->assertSee('contemporary unisex clothing')
+            ->assertSee('aria-current="page"', false);
+
+        $this->get(route('contact'))
+            ->assertOk()
+            ->assertSee('Contact SÉLOR')
+            ->assertSee('Customer support contact details are not currently available to publish.')
+            ->assertDontSee('mailto:')
+            ->assertDontSee('tel:')
+            ->assertSee(route('catalog.index'));
     }
 
     public function test_homepage_shows_empty_states_when_the_catalog_is_empty(): void
@@ -60,7 +87,8 @@ class PublicStorefrontTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('No collections are available yet.')
-            ->assertSee('No products are available at the moment.');
+            ->assertSee('The collection is being prepared.')
+            ->assertSee('Browse products');
     }
 
     public function test_catalog_category_navigation_preserves_search_sort_and_active_category(): void

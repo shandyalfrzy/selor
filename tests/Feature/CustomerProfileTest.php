@@ -147,17 +147,21 @@ class CustomerProfileTest extends TestCase
             ->assertDontSee('Add to cart');
     }
 
-    public function test_storefront_header_switches_between_sign_in_and_customer_links(): void
+    public function test_storefront_header_keeps_cart_and_account_icons_available(): void
     {
         $this->get(route('home'))
-            ->assertSee('Sign in')
-            ->assertDontSee('Account');
+            ->assertSee('aria-label="Shopping cart"', false)
+            ->assertSee('aria-label="Customer account"', false)
+            ->assertSee('href="'.e(route('cart.index')).'"', false)
+            ->assertSee('href="'.e(route('account.index')).'"', false)
+            ->assertDontSee('Sign in')
+            ->assertDontSee('Shop now');
 
         $customer = $this->createCustomerUser();
 
         $this->actingAs($customer)
             ->get(route('home'))
-            ->assertSee('Account')
-            ->assertSee('Cart');
+            ->assertSee('aria-label="Shopping cart"', false)
+            ->assertSee('aria-label="Customer account"', false);
     }
 }

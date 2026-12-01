@@ -20,59 +20,33 @@ if (menuButton instanceof HTMLButtonElement && mobileNavigation instanceof HTMLE
     });
 }
 
-const sectionNavigationLinks = Array.from(document.querySelectorAll('[data-section-link]'));
-const sectionIds = [...new Set(sectionNavigationLinks
-    .map((link) => link.dataset.sectionLink)
-    .filter((sectionId) => sectionId))];
-const homeSections = sectionIds
-    .map((sectionId) => document.getElementById(sectionId))
-    .filter((section) => section instanceof HTMLElement);
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-if (homeSections.length > 0) {
-    let scrollFrame = 0;
+if ('IntersectionObserver' in window && !prefersReducedMotion) {
+    document.querySelectorAll('[data-reveal-group]').forEach((group) => {
+        group.querySelectorAll('[data-reveal-item]').forEach((item, index) => {
+            item.style.setProperty('--reveal-delay', `${Math.min(index, 6) * 70}ms`);
+        });
+    });
 
-    const updateCurrentSection = () => {
-        const header = document.querySelector('header');
-        const headerHeight = header instanceof HTMLElement ? header.getBoundingClientRect().height : 0;
-        const activationPoint = headerHeight + Math.min(120, window.innerHeight * 0.18);
-        let activeSection = homeSections[0];
-
-        for (const section of homeSections) {
-            if (section.getBoundingClientRect().top <= activationPoint) {
-                activeSection = section;
-            } else {
-                break;
-            }
-        }
-
-        if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
-            activeSection = homeSections[homeSections.length - 1];
-        }
-
-        sectionNavigationLinks.forEach((link) => {
-            if (link.dataset.sectionLink === activeSection.id) {
-                link.setAttribute('aria-current', 'location');
-            } else {
-                link.removeAttribute('aria-current');
+    const revealTargets = document.querySelectorAll('[data-reveal], [data-reveal-item]');
+    const revealObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.classList.remove('reveal-pending');
+                entry.target.classList.add('reveal-visible');
+                observer.unobserve(entry.target);
             }
         });
-    };
+    }, {
+        rootMargin: '0px 0px -48px 0px',
+        threshold: 0.1,
+    });
 
-    const scheduleSectionUpdate = () => {
-        if (scrollFrame !== 0) {
-            return;
-        }
-
-        scrollFrame = window.requestAnimationFrame(() => {
-            scrollFrame = 0;
-            updateCurrentSection();
-        });
-    };
-
-    window.addEventListener('scroll', scheduleSectionUpdate, { passive: true });
-    window.addEventListener('resize', scheduleSectionUpdate);
-    window.addEventListener('hashchange', scheduleSectionUpdate);
-    updateCurrentSection();
+    revealTargets.forEach((target) => {
+        target.classList.add('reveal-pending');
+        revealObserver.observe(target);
+    });
 }
 
 const categoryNavigation = document.querySelector('[data-category-navigation]');

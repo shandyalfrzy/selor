@@ -25,6 +25,8 @@ Route::get('/products', [CatalogController::class, 'index'])
     ->middleware('throttle:60,1')
     ->name('catalog.index');
 Route::get('/products/{product:slug}', [CatalogController::class, 'show'])->name('catalog.show');
+Route::view('/about', 'public.about')->name('about');
+Route::view('/contact', 'public.contact')->name('contact');
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('customer.register');

@@ -403,27 +403,35 @@ untuk elemen fungsional yang memang membutuhkan bentuk serupa.
     kebijakan yang disetujui.
 13. **Kalimat dua kata sebagai gimmick.** Hindari pola “Kata. Kata.” yang sengaja
     dipakai sebagai copy dekoratif. Tagline brand tetap pengecualian.
-14. **Section fade on scroll.** Tidak ada reveal/fade saat scroll. Boleh:
-    transisi hover/focus biasa dan reduced-motion fallback.
+14. **Scroll reveal.** Reveal section dan staggered card entrance boleh dipakai
+    secara terbatas untuk storytelling homepage. Konten harus tetap terlihat
+    tanpa JavaScript; gunakan IntersectionObserver, gerakan halus, dan hormati
+    `prefers-reduced-motion`. Jangan menganimasikan setiap elemen atau menahan
+    interaksi.
 
 Pelanggaran harus diperbaiki pada perubahan UI berikutnya, bukan ditambal dengan
 ornamen pengganti.
 
 ## 10. Storefront
 
-1. **Header:** logo, Home/Collections/Products/About/Contact, Cart/Account/Sign in, CTA
-   belanja. Font 13px, tinggi 56–64px.
-2. **Hero:** satu foto utama, headline sans-serif maksimum 72px, satu paragraf
-   pendek, satu CTA. Tanpa eyebrow, nomor, panah, atau caption dekoratif.
-3. **Collections:** kategori dari database; jangan tampilkan kategori kosong atau
-   tidak aktif tanpa aturan konten.
+1. **Header:** logo di kiri, Home/Shop/About/Contact di tengah, Cart/Account
+   sebagai ikon berlabel aksesibel di kanan. About dan Contact adalah halaman
+   tersendiri. Tidak ada navigasi anchor section atau CTA Shop Now duplikatif.
+2. **Homepage hero:** gunakan cutout tiga model yang sudah disetujui dengan
+   wordmark SÉLOR berukuran besar di belakangnya, headline campaign dan CTA
+   menuju katalog. Pertahankan keterbacaan pada latar gelap dan mobile.
+3. **Homepage content:** pernyataan brand, produk dan kategori dinamis dari
+   database, editorial campaign memakai aset lokal, dan closing CTA yang
+   memiliki tujuan nyata. Variasikan komposisi terang/gelap; jangan menambah
+   statistik atau produk statis.
 4. **Catalog:** search/filter/sort, jumlah hasil, grid, pagination accessible,
    empty/out-of-stock state.
 5. **Product detail:** varian, harga, stok, CTA, informasi pendukung faktual.
 6. **Cart/checkout:** alur praktis, login/account jelas, alamat dan ongkir
    diverifikasi sebelum order; ringkasan total persisten.
-7. **About/contact/footer:** brand story singkat, data bisnis hanya yang telah
-   dikonfirmasi; link legal/help saat tersedia.
+7. **About/contact/footer:** identitas dan filosofi brand memakai informasi
+   terkonfirmasi; Contact hanya menampilkan data kontak yang tersedia. Footer
+   gelap memakai navigasi, kategori database, akun, cart, dan Contact.
 
 Storefront boleh memakai komposisi editorial, tetapi CTA pembelian tidak boleh
 disembunyikan atau memerlukan hover-only interaction.
