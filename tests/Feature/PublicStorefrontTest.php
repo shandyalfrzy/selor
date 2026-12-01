@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -24,9 +25,20 @@ class PublicStorefrontTest extends TestCase
             'slug' => 'essential-tee',
             'description' => 'A simple everyday tee.',
             'price' => 189000,
+            'base_price' => 189000,
             'stock' => 8,
             'size' => 'S, M, L',
             'color' => 'Ivory',
+            'published_at' => now(),
+        ]);
+        ProductVariant::query()->create([
+            'product_id' => Product::query()->firstOrFail()->id,
+            'sku' => 'SLR-ESSENTIAL-TEE-M',
+            'size' => 'M',
+            'color' => 'Ivory',
+            'stock_on_hand' => 8,
+            'stock_reserved' => 0,
+            'is_active' => true,
         ]);
 
         $this->get(route('home'))

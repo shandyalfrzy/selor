@@ -12,13 +12,35 @@ class HomeController extends Controller
     {
         return view('public.home', [
             'categories' => Category::query()
-                ->withCount('products')
+                ->where('is_active', true)
+                ->withCount(['products' => fn ($query) => $query
+                    ->where('status', 'active')
+                    ->whereNotNull('published_at')
+                    ->where('published_at', '<=', now())
+                    ->whereHas('variants', fn ($variants) => $variants
+                        ->where('is_active', true)
+                        ->where('is_legacy_unallocated', false))])
+                ->orderBy('sort_order')
                 ->orderBy('name')
                 ->get(),
             'products' => Product::query()
-                ->with('category')
+                ->where('status', 'active')
+                ->whereNotNull('published_at')
+                ->where('published_at', '<=', now())
+                ->whereHas('category', fn ($query) => $query->where('is_active', true))
+                ->whereHas('variants', fn ($query) => $query
+                    ->where('is_active', true)
+                    ->where('is_legacy_unallocated', false))
+                ->with([
+                    'category',
+                    'primaryImage',
+                    'variants' => fn ($query) => $query
+                        ->where('is_active', true)
+                        ->where('is_legacy_unallocated', false),
+                ])
                 ->orderByDesc('is_featured')
                 ->latest()
+                ->limit(8)
                 ->get(),
         ]);
     }

@@ -23,7 +23,7 @@
                             <th class="px-5 py-3 font-medium">Category</th>
                             <th class="px-5 py-3 font-medium">Price</th>
                             <th class="px-5 py-3 font-medium">Stock</th>
-                            <th class="px-5 py-3 font-medium">Status</th>
+                            <th class="px-5 py-3 font-medium">Publication</th>
                             <th class="px-5 py-3 text-right font-medium">Actions</th>
                         </tr>
                     </thead>
@@ -32,33 +32,24 @@
                             <tr>
                                 <td class="px-5 py-4 sm:px-6">
                                     <div class="flex items-center gap-3">
-                                        <img
-                                            class="h-14 w-11 bg-beige object-cover"
-                                            src="{{ $product->image ? url('storage/'.$product->image) : asset('images/product-placeholder.svg') }}"
-                                            alt=""
-                                            loading="lazy"
-                                            onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'"
-                                        >
+                                        <img class="h-14 w-11 bg-beige object-cover" src="{{ $product->primaryImage ? \Illuminate\Support\Facades\Storage::disk($product->primaryImage->disk)->url($product->primaryImage->path) : ($product->image ? url('storage/'.$product->image) : asset('images/product-placeholder.svg')) }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'">
                                         <span class="font-medium">{{ $product->name }}</span>
                                     </div>
                                 </td>
-                                <td class="px-5 py-4 text-muted">{{ $product->category->name }}</td>
-                                <td class="whitespace-nowrap px-5 py-4">Rp {{ number_format((float) $product->price, 0, ',', '.') }}</td>
-                                <td class="px-5 py-4">{{ $product->stock }}</td>
+                                <td class="px-5 py-4 text-muted">{{ $product->category?->name ?? 'Archived category' }}</td>
+                                <td class="whitespace-nowrap px-5 py-4">Rp {{ number_format((float) $product->base_price, 0, ',', '.') }}</td>
+                                <td class="px-5 py-4">{{ $product->available_stock }}</td>
                                 <td class="px-5 py-4">
-                                    @if ($product->is_featured)
-                                        <span class="text-xs text-olive">Selected</span>
-                                    @else
-                                        <span class="text-xs text-muted">Standard</span>
-                                    @endif
+                                    <span class="text-xs {{ $product->status === 'active' ? 'text-olive' : 'text-muted' }}">{{ ucfirst($product->status) }}</span>
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex justify-end gap-4">
+                                        <a class="text-xs underline decoration-border underline-offset-4 hover:text-olive" href="{{ route('admin.products.inventory.show', $product) }}">Stock</a>
                                         <a class="text-xs underline decoration-border underline-offset-4 hover:text-olive" href="{{ route('admin.products.edit', $product) }}">Edit</a>
                                         <form action="{{ route('admin.products.destroy', $product) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus produk ini?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button class="text-xs text-danger underline decoration-danger/30 underline-offset-4 hover:decoration-danger" type="submit">Delete</button>
+                                            <button class="text-xs text-danger underline decoration-danger/30 underline-offset-4 hover:decoration-danger" type="submit">Archive</button>
                                         </form>
                                     </div>
                                 </td>

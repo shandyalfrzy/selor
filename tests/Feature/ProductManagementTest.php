@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +29,7 @@ class ProductManagementTest extends TestCase
                 'name' => 'Essential Oversized Tee',
                 'description' => 'A relaxed everyday tee.',
                 'price' => 189000,
+                'status' => 'active',
                 'stock' => 12,
                 'size' => 'S, M, L',
                 'color' => 'Ivory',
@@ -38,10 +40,15 @@ class ProductManagementTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $product = Product::query()->firstOrFail();
+        $productVariants = $product->variants()->get();
 
         $this->assertSame('essential-oversized-tee', $product->slug);
         $this->assertSame($category->id, $product->category_id);
         $this->assertTrue($product->is_featured);
+        $this->assertSame('189000.00', $product->base_price);
+        $this->assertCount(4, $productVariants);
+        $this->assertSame(0, $productVariants->sum('stock_on_hand'));
+        $this->assertTrue($productVariants->firstWhere('is_legacy_unallocated', true)->is_legacy_unallocated);
         $this->assertStringStartsWith('products/', $product->image);
         Storage::disk('public')->assertExists($product->image);
     }
@@ -54,6 +61,7 @@ class ProductManagementTest extends TestCase
                 'name' => 'Essential Tee',
                 'description' => 'A relaxed everyday tee.',
                 'price' => 189000,
+                'status' => 'active',
                 'stock' => 12,
                 'size' => 'S, M, L',
                 'color' => 'Ivory',
@@ -94,6 +102,59 @@ class ProductManagementTest extends TestCase
         $this->assertDatabaseCount('products', 0);
     }
 
+    public function test_admin_can_add_multiple_images_and_promote_a_replacement_primary_image(): void
+    {
+        Storage::fake('public');
+        $category = Category::query()->create([
+            'name' => 'Essentials',
+            'slug' => 'essentials',
+        ]);
+
+        $this->actingAs($this->createAdminUser())
+            ->post(route('admin.products.store'), [
+                'category_id' => $category->id,
+                'name' => 'Image Set Tee',
+                'description' => 'A relaxed everyday tee.',
+                'price' => 189000,
+                'status' => 'active',
+                'size' => 'S, M',
+                'color' => 'Ivory',
+                'images' => [
+                    UploadedFile::fake()->image('front.jpg'),
+                    UploadedFile::fake()->image('detail.jpg'),
+                ],
+            ])
+            ->assertRedirect(route('admin.products.index'))
+            ->assertSessionHasNoErrors();
+
+        $product = Product::query()->firstOrFail();
+        $images = ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get();
+        $this->assertCount(2, $images);
+        $this->assertSame(1, $images->where('is_primary', true)->count());
+
+        $primary = $images->firstWhere('is_primary', true);
+        $replacement = $images->firstWhere('is_primary', false);
+
+        $this->post(route('admin.products.images.primary', [$product, $replacement]))
+            ->assertRedirect(route('admin.products.edit', $product))
+            ->assertSessionHasNoErrors();
+
+        $this->delete(route('admin.products.images.destroy', [$product, $primary]))
+            ->assertRedirect(route('admin.products.edit', $product))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'image' => $replacement->path,
+        ]);
+        $this->assertDatabaseHas('product_images', [
+            'id' => $replacement->id,
+            'is_primary' => true,
+        ]);
+        Storage::disk('public')->assertMissing($primary->path);
+        Storage::disk('public')->assertExists($replacement->path);
+    }
+
     public function test_deleting_a_product_preserves_an_image_used_by_another_product(): void
     {
         Storage::fake('public');
@@ -112,7 +173,8 @@ class ProductManagementTest extends TestCase
             ->assertRedirect(route('admin.products.index'));
 
         Storage::disk('public')->assertExists('products/shared.jpg');
-        $this->assertDatabaseCount('products', 1);
+        $this->assertSoftDeleted('products', ['id' => $first->id]);
+        $this->assertDatabaseCount('products', 2);
     }
 
     private function productAttributes(Category $category, string $suffix): array

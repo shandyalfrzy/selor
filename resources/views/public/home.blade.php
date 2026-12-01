@@ -57,7 +57,7 @@
                     @foreach ($categories as $category)
                         <a
                             class="category-link group flex min-h-48 flex-col justify-between border-b border-border p-5 sm:min-h-56 sm:border-r sm:p-6 lg:border-r-0 lg:even:border-l"
-                            href="#products"
+                            href="{{ route('catalog.index', ['category' => $category->id]) }}"
                             data-filter-value="{{ $category->id }}"
                         >
                             <span class="flex items-center justify-between text-[0.6875rem] tracking-[0.12em] text-muted">
@@ -86,7 +86,7 @@
                     <p class="eyebrow mb-4 text-olive">A curated edit</p>
                     <h2 class="display-heading text-5xl leading-[0.95] sm:text-6xl">The collection</h2>
                 </div>
-                <p class="text-sm text-muted">{{ $products->count() }} pieces</p>
+                <a class="text-sm text-muted underline decoration-border underline-offset-4 hover:text-charcoal" href="{{ route('catalog.index') }}">View all pieces</a>
             </div>
 
             @if ($products->isNotEmpty())
@@ -105,16 +105,18 @@
                     @foreach ($products as $product)
                         <article class="product-card min-w-0" data-product-card data-category-id="{{ $product->category_id }}">
                             <div class="product-image relative bg-beige">
-                                <img
-                                    class="block"
-                                    src="{{ $product->image ? url('storage/'.$product->image) : asset('images/product-placeholder.svg') }}"
-                                    data-product-image
-                                    data-fallback="{{ asset('images/product-placeholder.svg') }}"
-                                    alt="{{ $product->image ? $product->name.' in '.$product->color : 'Ilustrasi placeholder untuk '.$product->name }}"
-                                    loading="lazy"
-                                    width="640"
-                                    height="853"
-                                >
+                                <a href="{{ route('catalog.show', $product) }}" aria-label="Lihat {{ $product->name }}">
+                                    <img
+                                        class="block"
+                                        src="{{ $product->primaryImage ? \Illuminate\Support\Facades\Storage::disk($product->primaryImage->disk)->url($product->primaryImage->path) : ($product->image ? url('storage/'.$product->image) : asset('images/product-placeholder.svg')) }}"
+                                        data-product-image
+                                        data-fallback="{{ asset('images/product-placeholder.svg') }}"
+                                        alt="{{ $product->name }}{{ $product->color ? ' in '.$product->color : '' }}"
+                                        loading="lazy"
+                                        width="640"
+                                        height="853"
+                                    >
+                                </a>
                                 @if ($product->is_featured)
                                     <span class="absolute left-3 top-3 bg-ivory px-2.5 py-1.5 text-[0.5625rem] uppercase tracking-[0.15em] text-charcoal sm:left-4 sm:top-4">
                                         Selected
@@ -124,9 +126,11 @@
                             <div class="flex items-start justify-between gap-3 pt-4">
                                 <div class="min-w-0">
                                     <p class="mb-1.5 text-[0.625rem] uppercase tracking-[0.12em] text-muted">{{ $product->category->name }}</p>
-                                    <h3 class="truncate text-[0.8125rem] font-medium sm:text-sm">{{ $product->name }}</h3>
-                                    <p class="mt-2 text-[0.6875rem] {{ $product->stock > 0 ? 'text-muted' : 'text-danger' }}">
-                                        {{ $product->stock > 0 ? 'Available' : 'Currently unavailable' }}
+                                    <h3 class="truncate text-[0.8125rem] font-medium sm:text-sm">
+                                        <a class="hover:underline" href="{{ route('catalog.show', $product) }}">{{ $product->name }}</a>
+                                    </h3>
+                                    <p class="mt-2 text-[0.6875rem] {{ $product->available_stock > 0 ? 'text-muted' : 'text-danger' }}">
+                                        {{ $product->available_stock > 0 ? 'Available' : 'Currently unavailable' }}
                                     </p>
                                 </div>
                                 <p class="shrink-0 pt-5 text-[0.75rem] sm:text-sm">Rp {{ number_format((float) $product->price, 0, ',', '.') }}</p>

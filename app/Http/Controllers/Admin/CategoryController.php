@@ -28,7 +28,12 @@ class CategoryController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        Category::query()->create($request->validate($this->rules()));
+        $validated = $request->validate($this->rules());
+        $validated['is_active'] = $request->has('is_active')
+            ? $request->boolean('is_active')
+            : true;
+        $validated['sort_order'] = $validated['sort_order'] ?? 0;
+        Category::query()->create($validated);
 
         return redirect()
             ->route('admin.categories.index')
@@ -42,7 +47,12 @@ class CategoryController extends Controller
 
     public function update(Request $request, Category $category): RedirectResponse
     {
-        $category->update($request->validate($this->rules($category)));
+        $validated = $request->validate($this->rules($category));
+        $validated['is_active'] = $request->has('is_active')
+            ? $request->boolean('is_active')
+            : $category->is_active;
+        $validated['sort_order'] = $validated['sort_order'] ?? $category->sort_order;
+        $category->update($validated);
 
         return redirect()
             ->route('admin.categories.index')
@@ -75,6 +85,8 @@ class CategoryController extends Controller
                 Rule::unique('categories', 'slug')->ignore($category?->id),
             ],
             'description' => ['nullable', 'string'],
+            'is_active' => ['sometimes', 'boolean'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
         ];
     }
 }

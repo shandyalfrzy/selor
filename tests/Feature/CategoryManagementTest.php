@@ -25,6 +25,32 @@ class CategoryManagementTest extends TestCase
         $this->assertDatabaseHas('categories', [
             'name' => 'Essentials',
             'slug' => 'essentials',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_admin_can_hide_a_category_without_deleting_it(): void
+    {
+        $category = Category::query()->create([
+            'name' => 'Essentials',
+            'slug' => 'essentials',
+        ]);
+
+        $this->actingAs($this->createAdminUser())
+            ->put(route('admin.categories.update', $category), [
+                'name' => $category->name,
+                'slug' => $category->slug,
+                'description' => $category->description,
+                'is_active' => '0',
+                'sort_order' => 3,
+            ])
+            ->assertRedirect(route('admin.categories.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('categories', [
+            'id' => $category->id,
+            'is_active' => false,
+            'sort_order' => 3,
         ]);
     }
 

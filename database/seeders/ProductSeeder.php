@@ -3,8 +3,13 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Models\ProductImage;
+use App\Models\ProductVariant;
+use App\Services\Catalog\ProductVariantSku;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -12,6 +17,7 @@ class ProductSeeder extends Seeder
 {
     public function run(): void
     {
+        $sku = app(ProductVariantSku::class);
         $products = [
             [
                 'category' => 'essentials',
@@ -119,10 +125,98 @@ class ProductSeeder extends Seeder
                 ->firstOrFail();
             unset($product['category']);
 
-            Product::query()->updateOrCreate(
-                ['slug' => $product['slug']],
-                [...$product, 'category_id' => $category->id],
-            );
+            DB::transaction(function () use ($product, $category, $sku): void {
+                $catalogProduct = Product::withTrashed()->firstOrNew(['slug' => $product['slug']]);
+                $hasVariants = $catalogProduct->exists
+                    && ProductVariant::withTrashed()->where('product_id', $catalogProduct->id)->exists();
+                $wasNew = ! $catalogProduct->exists;
+                $attributes = [
+                    ...$product,
+                    'category_id' => $category->id,
+                    'base_price' => $product['price'],
+                    'status' => $catalogProduct->status ?? 'active',
+                    'published_at' => $catalogProduct->published_at ?? now(),
+                ];
+
+                if (! $hasVariants) {
+                    $attributes['stock'] = $product['stock'];
+                }
+
+                $catalogProduct->fill($attributes);
+                $catalogProduct->save();
+
+                if ($wasNew || ! $hasVariants) {
+                    foreach (explode(',', $product['size']) as $size) {
+                        $size = trim($size);
+                        if ($size === '') {
+                            continue;
+                        }
+
+                        $variant = $catalogProduct->variants()->firstOrCreate(
+                            ['sku' => $sku->forSize($catalogProduct, $size, $product['color'])],
+                            [
+                                'size' => $size,
+                                'color' => $product['color'],
+                                'stock_on_hand' => 0,
+                                'stock_reserved' => 0,
+                                'is_active' => true,
+                                'is_legacy_unallocated' => false,
+                            ],
+                        );
+                    }
+
+                    $legacyVariant = $catalogProduct->variants()->firstOrCreate(
+                        ['sku' => $sku->forLegacyStock($catalogProduct)],
+                        [
+                            'stock_on_hand' => $product['stock'],
+                            'stock_reserved' => 0,
+                            'is_active' => false,
+                            'is_legacy_unallocated' => true,
+                        ],
+                    );
+
+                    if ($legacyVariant->wasRecentlyCreated && $product['stock'] > 0) {
+                        InventoryMovement::query()->create([
+                            'product_variant_id' => $legacyVariant->id,
+                            'movement_type' => 'opening_balance',
+                            'quantity' => $product['stock'],
+                            'stock_on_hand_delta' => $product['stock'],
+                            'stock_reserved_delta' => 0,
+                            'idempotency_key' => 'legacy-opening-'.$catalogProduct->id.'-'.$legacyVariant->id,
+                            'reference' => 'legacy-product-'.$catalogProduct->id,
+                            'reason' => 'legacy_stock_import',
+                        ]);
+                    }
+                }
+
+                if ($catalogProduct->image !== null && Storage::disk('public')->exists($catalogProduct->image)) {
+                    $image = ProductImage::query()
+                        ->where('product_id', $catalogProduct->id)
+                        ->where('path', $catalogProduct->image)
+                        ->first();
+
+                    if ($image === null) {
+                        ProductImage::query()
+                            ->where('product_id', $catalogProduct->id)
+                            ->where('is_primary', true)
+                            ->update(['is_primary' => false]);
+                        ProductImage::query()->create([
+                            'product_id' => $catalogProduct->id,
+                            'disk' => 'public',
+                            'path' => $catalogProduct->image,
+                            'alt_text' => $catalogProduct->name,
+                            'sort_order' => 0,
+                            'is_primary' => true,
+                        ]);
+                    } elseif (! $image->is_primary) {
+                        ProductImage::query()
+                            ->where('product_id', $catalogProduct->id)
+                            ->where('is_primary', true)
+                            ->update(['is_primary' => false]);
+                        $image->update(['is_primary' => true]);
+                    }
+                }
+            });
         }
     }
 }

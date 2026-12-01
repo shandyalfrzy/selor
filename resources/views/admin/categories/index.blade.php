@@ -21,6 +21,7 @@
                             <th class="px-5 py-3 font-medium sm:px-6">Name</th>
                             <th class="px-5 py-3 font-medium">Slug</th>
                             <th class="px-5 py-3 font-medium">Products</th>
+                            <th class="px-5 py-3 font-medium">Visibility</th>
                             <th class="px-5 py-3 font-medium">Description</th>
                             <th class="px-5 py-3 text-right font-medium">Actions</th>
                         </tr>
@@ -31,6 +32,7 @@
                                 <td class="px-5 py-4 font-medium sm:px-6">{{ $category->name }}</td>
                                 <td class="px-5 py-4 text-muted">{{ $category->slug }}</td>
                                 <td class="px-5 py-4">{{ $category->products_count }}</td>
+                                <td class="px-5 py-4 text-xs {{ $category->is_active ? 'text-olive' : 'text-muted' }}">{{ $category->is_active ? 'Visible' : 'Hidden' }}</td>
                                 <td class="max-w-xs truncate px-5 py-4 text-muted">{{ $category->description ?: '—' }}</td>
                                 <td class="px-5 py-4">
                                     <div class="flex justify-end gap-4">

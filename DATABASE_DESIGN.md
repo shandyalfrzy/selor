@@ -161,8 +161,11 @@ that every operational role must be enabled at initial launch.
 Migration from current `price` to `base_price` must be data-preserving and
 backward-compatible for deployments as applicable; no destructive rename by
 assumption. Current product table also has `stock`, `size`, `color`, and `image`;
-those values need a reviewed mapping to variants/images before old fields can be
-removed.
+`price` is retained as a compatibility field and kept in sync with
+`base_price`. The legacy `stock` value remains the aggregate physical quantity;
+`size`, `color`, and `image` are retained until a later, reviewed cleanup
+migration. These old fields are not authoritative for availability after
+variants are populated.
 
 ### 3.6 `product_variants`
 
@@ -179,10 +182,19 @@ removed.
 | `stock_reserved` | INT UNSIGNED | Reserved units; must be ≤ stock_on_hand |
 | `weight_grams` | INT UNSIGNED NULL | Needed for shipping quote |
 | `is_active` | BOOLEAN | Available for sale |
+| `is_legacy_unallocated` | BOOLEAN | Non-sellable bucket preserving unallocated legacy stock |
 | timestamps, `deleted_at` | TIMESTAMP | Soft-delete; preserve historical FK/snapshot |
 
 `available = stock_on_hand - stock_reserved`. Apply DB CHECK constraints when
 supported by selected MySQL version and always enforce in locked transactions.
+For legacy products, create one inactive `is_legacy_unallocated` variant with
+the exact old aggregate stock; create each mapped size variant with zero stock.
+Record a single `opening_balance` movement for a legacy bucket with a positive
+imported balance; an empty zero-balance marker for a new product needs no
+opening movement. Never divide
+aggregate stock among sizes without verified quantities. Admin allocation moves
+confirmed quantities from that bucket to sellable size variants in one
+transaction and must conserve total physical stock.
 Do not treat `option_values` as a replacement for required searchable columns.
 
 ### 3.7 `product_images`
@@ -292,21 +304,27 @@ Shipment status: `pending`, `ready`, `in_transit`, `delivered`, `failed`,
 ### 3.13 `inventory_reservations`, `inventory_movements`
 
 **`inventory_reservations`:** `id`, `product_variant_id` FK,
-`order_item_id` FK unique, `quantity` positive, `status` (`active`, `captured`,
-`released`, `expired`), `expires_at`, `captured_at`, `released_at`, timestamps.
-Satu order item hanya memiliki satu reservation aktif record; lifecycle
-idempotent.
+nullable `order_item_id` unique and nullable `order_id` (FKs are added in the
+Phase 3 order migration), `quantity` positive, `status` (`active`, `captured`,
+`released`, `expired`), `idempotency_key` nullable unique, `expires_at`,
+`captured_at`, `released_at`, timestamps. Satu order item hanya memiliki satu
+reservation record; lifecycle idempotent.
 
 **`inventory_movements`:** `id`, `product_variant_id` FK, nullable
 `reservation_id`, `order_id`, `actor_user_id` FK nullable, `movement_type`
-(`reserved`, `sale`, `release`, `restock`, `adjustment`, `return`),
+(`opening_balance`, `allocation_in`, `allocation_out`, `reserved`, `sale`,
+`release`, `restock`, `adjustment`, `return`),
 `quantity` positive, `stock_on_hand_delta` signed INT, `stock_reserved_delta`
-signed INT, `idempotency_key` unique, `reason` nullable, `created_at`.
+signed INT, `idempotency_key` unique VARCHAR(140), `reason` required text,
+`reference` nullable, `created_at`.
 
 Ledger append-only secara operasional. Reserve: on_hand delta 0, reserved +qty;
 capture/sale: on_hand -qty, reserved -qty; release: on_hand 0, reserved -qty.
-Restock/adjustment harus mencatat actor dan alasan. Lock variant row sebelum
-mutasi counters; setiap event hanya boleh mengubah counter satu kali.
+Restock/adjustment harus mencatat actor dan alasan; opening balance hasil import
+tidak memiliki actor. Lock product dan variant row sebelum mutasi counters;
+setiap event hanya boleh mengubah counter satu kali. Allocation mencatat satu
+movement keluar dan satu movement masuk per target variant dengan key turunan
+dari idempotency key operasi.
 
 ### 3.14 `webhook_events`
 
@@ -437,15 +455,22 @@ retensi/privacy yang disetujui.
    inventory, dan product_images.
 2. Tambah tabel/kolom dalam langkah backward-compatible; deploy kode yang dapat
    membaca format lama dan baru bila deployment bertahap diperlukan.
-3. Backfill dengan command yang idempotent, chunked, logged, dan dry-run
-   bila sesuai; jangan menjalankan backfill masif di dalam migration.
-4. Verifikasi count, FK, total stok, image paths, uniqueness dan transaksi
+3. Jalankan `catalog:backfill-legacy` tanpa `--apply` terlebih dahulu. Review
+   report: ukuran duplikat dinormalisasi, warna yang mengandung koma ditandai
+   ambigu, file gambar hilang diberi warning, stok agregat dipertahankan pada
+   bucket non-sellable, dan varian ukuran berawal dari stok nol.
+4. Setelah report disetujui, jalankan command dengan `--apply`. Command
+   chunked, transactional per produk, idempotent, dan menulis report; manual
+   allocation berikutnya wajib memakai inventory service dan ledger.
+5. Verifikasi count, FK, total stok, image paths, uniqueness dan transaksi
    sampel sebelum cutover.
-5. Ubah read/write path, monitor, lalu hapus kolom lama dalam release terpisah
+6. Ubah read/write path, monitor, lalu hapus kolom lama dalam release terpisah
    setelah rollback window lewat.
-6. Migration `down` tidak boleh memberi kesan dapat mengembalikan data yang telah
-   hilang; migration destructive membutuhkan backup/approval.
-7. Uji fresh install, upgrade dari database Laragon yang ada, rollback di test,
+7. Migration `down` tidak boleh memberi kesan dapat mengembalikan data yang telah
+   hilang; migration destructive membutuhkan backup/approval. Phase 1 `down`
+   menolak rollback bila sudah ada variant/image/inventory data atau metadata
+   katalog non-default.
+8. Uji fresh install, upgrade dari database Laragon yang ada, rollback di test,
    serta MySQL version yang ditargetkan.
 
 Versi MySQL production dan apakah CHECK constraints ditegakkan harus dikonfirmasi.

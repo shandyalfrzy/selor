@@ -93,15 +93,17 @@ di-checkout nanti, tanpa merusak storefront dan data existing.
    product images, inventory reservations/movements schema bertahap.
 2. Backfill size/color/stock/image legacy dengan mapping eksplisit; laporkan
    record ambigu atau gambar tidak cocok.
-3. Buat migration/backfill idempotent, chunked, verifiable dan reversible bila
-   data loss tidak terjadi.
-4. Admin CRUD variant/image, secure upload, image optimization, archive/publish,
-   stock adjustment policy + audit.
-5. Public listing/detail dengan variant selection, availability, pagination,
-   search/filter dan status active-only.
-6. Add domain service untuk inventory adjustment; row lock, non-negative checks
-   dan append-only ledger.
-7. Optimasi query, eager load, storage lifecycle dan fallback image.
+3. Buat migration reversible dan backfill idempotent, chunked, verifiable;
+   dry-run dan review report harus mendahului apply.
+4. Petakan stok lama secara konservatif: simpan aggregate pada bucket
+   non-sellable, buat size variants dengan stok nol, dan catat opening balance.
+5. Admin CRUD product/category/variant/image, secure upload, image lifecycle,
+   archive/publish, adjustment dan alokasi terverifikasi dengan audit.
+6. Public listing/detail dengan variant availability, pagination, search/filter
+   dan status active-only; cart tetap di Phase 2.
+7. Add domain service untuk inventory adjustment/allocation; product + row locks,
+   non-negative checks, idempotency dan append-only ledger.
+8. Optimasi query, eager load, storage lifecycle dan fallback image.
 
 ### Dependencies
 
@@ -115,11 +117,13 @@ dan stock availability konsisten pada seluruh storefront/admin.
 ### Acceptance criteria
 
 - Produk legacy ter-map dan diverifikasi sebelum field lama didepresiasi.
+- Aggregate legacy stock tidak dibagi rata: bucket tetap non-sellable sampai
+  alokasi nyata dicatat, dan total stok sebelum/sesudah alokasi sama.
 - SKU unik, inactive/draft tidak terbeli, gambar tervalidasi, soft delete/archive
   menjaga histori.
 - Stok tidak negatif; tiap adjustment mempunyai actor/reason/ledger.
-- Customer dapat memilih variant valid; empty/missing-image/out-of-stock states
-  informatif.
+- Customer dapat melihat varian valid; empty/missing-image/out-of-stock states
+  informatif. Add-to-cart bukan acceptance Phase 1.
 - Listing paginated dan tidak memiliki N+1 query yang diketahui.
 
 ### Testing requirements

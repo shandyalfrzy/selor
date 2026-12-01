@@ -66,15 +66,59 @@ flowchart TD
     Validate --> List
     List --> Detail[Customer membuka product detail]
     Detail --> Variant{Pilih varian aktif}
-    Variant -->|Tidak tersedia| Explain[Tampilkan unavailable; add-to-cart disabled]
+    Variant -->|Tidak tersedia| Explain[Tampilkan unavailable]
     Variant -->|Valid| Price[Server tampilkan harga dan availability saat ini]
-    Price --> Add[Customer memilih kuantitas dan add-to-cart]
+    Price --> Cart[Add to cart hanya setelah Phase 2]
 ```
 
 Server hanya mempublikasikan produk `active` yang kategori/varian-nya sesuai
 kebijakan. Search tidak mengubah inventory. Ketersediaan pada product page
 merupakan snapshot dan dapat berubah sebelum checkout; jangan menganggap cart
 sebagai reservasi.
+
+Pada Phase 1, storefront hanya menampilkan active published product dan
+variant non-legacy. Customer dapat melihat ketersediaan per ukuran, tetapi belum
+dapat menambah cart atau checkout. Produk dengan hanya legacy stock tetap
+terlihat sebagai unavailable sampai admin melakukan alokasi terverifikasi.
+
+### Legacy stock import dan alokasi (Phase 1)
+
+```mermaid
+sequenceDiagram
+    actor A as Administrator
+    participant CLI as Backfill Command
+    participant DB as MySQL
+    participant UI as Inventory Admin
+    participant S as Inventory Service
+
+    A->>CLI: catalog:backfill-legacy (dry-run)
+    CLI->>DB: Read products in chunks; calculate mapping report
+    CLI-->>A: Variants, stock totals, image checks, ambiguities
+    A->>CLI: Re-run with --apply after reviewing report
+    CLI->>DB: Per product transaction; create zero-stock sizes
+    CLI->>DB: Create inactive legacy bucket + opening movement
+    A->>UI: Confirm physical count by size
+    UI->>S: Allocate legacy quantity + reason + idempotency key
+    S->>DB: Lock product, then all variants in stable ID order
+    S->>DB: Validate totals and legacy available stock
+    S->>DB: Move stock; append allocation_out/allocation_in ledger
+    S->>DB: Assert total unchanged; sync legacy product total
+    S-->>UI: Success or validation error; no partial mutation
+```
+
+Aggregate legacy stock tidak boleh dibagi rata atau ditebak berdasarkan ukuran.
+Varian ukuran dibuat dengan stok nol; seluruh stok lama disimpan pada bucket
+`is_legacy_unallocated=true`, `is_active=false`, beserta satu
+`opening_balance` movement. Dry-run tidak mengubah database; report menandai
+warna yang ambigu dan gambar yang tidak tersedia. Apply bersifat idempotent dan
+transaksional per produk. Jika jumlah per ukuran belum diverifikasi, bucket
+tidak dapat dijual.
+
+Alokasi hanya dapat dilakukan admin dengan alasan dan reference opsional.
+Service mengunci product lalu variants dalam urutan stabil, menolak jumlah
+melebihi bucket, menulis movement keluar/masuk dengan idempotency key, serta
+memeriksa total `stock_on_hand` sebelum dan sesudah. Penyesuaian stok juga
+memerlukan actor, alasan, dan tidak boleh mengurangi stok di bawah reservasi.
 
 ## 3. Add to cart
 

@@ -49,8 +49,8 @@
                             <tr>
                                 <td class="px-5 py-4 font-medium sm:px-6">{{ $product->name }}</td>
                                 <td class="px-5 py-4 text-muted">{{ $product->category->name }}</td>
-                                <td class="px-5 py-4 {{ $product->stock === 0 ? 'text-danger' : 'text-olive' }}">{{ $product->stock }}</td>
-                                <td class="px-5 py-4">Rp {{ number_format((float) $product->price, 0, ',', '.') }}</td>
+                                <td class="px-5 py-4 {{ $product->available_stock === 0 ? 'text-danger' : 'text-olive' }}">{{ $product->available_stock }}</td>
+                                <td class="px-5 py-4">Rp {{ number_format((float) $product->base_price, 0, ',', '.') }}</td>
                             </tr>
                         @endforeach
                     </tbody>
