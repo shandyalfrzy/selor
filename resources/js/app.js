@@ -20,6 +20,78 @@ if (menuButton instanceof HTMLButtonElement && mobileNavigation instanceof HTMLE
     });
 }
 
+const sectionNavigationLinks = Array.from(document.querySelectorAll('[data-section-link]'));
+const sectionIds = [...new Set(sectionNavigationLinks
+    .map((link) => link.dataset.sectionLink)
+    .filter((sectionId) => sectionId))];
+const homeSections = sectionIds
+    .map((sectionId) => document.getElementById(sectionId))
+    .filter((section) => section instanceof HTMLElement);
+
+if (homeSections.length > 0) {
+    let scrollFrame = 0;
+
+    const updateCurrentSection = () => {
+        const header = document.querySelector('header');
+        const headerHeight = header instanceof HTMLElement ? header.getBoundingClientRect().height : 0;
+        const activationPoint = headerHeight + Math.min(120, window.innerHeight * 0.18);
+        let activeSection = homeSections[0];
+
+        for (const section of homeSections) {
+            if (section.getBoundingClientRect().top <= activationPoint) {
+                activeSection = section;
+            } else {
+                break;
+            }
+        }
+
+        if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
+            activeSection = homeSections[homeSections.length - 1];
+        }
+
+        sectionNavigationLinks.forEach((link) => {
+            if (link.dataset.sectionLink === activeSection.id) {
+                link.setAttribute('aria-current', 'location');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+    };
+
+    const scheduleSectionUpdate = () => {
+        if (scrollFrame !== 0) {
+            return;
+        }
+
+        scrollFrame = window.requestAnimationFrame(() => {
+            scrollFrame = 0;
+            updateCurrentSection();
+        });
+    };
+
+    window.addEventListener('scroll', scheduleSectionUpdate, { passive: true });
+    window.addEventListener('resize', scheduleSectionUpdate);
+    window.addEventListener('hashchange', scheduleSectionUpdate);
+    updateCurrentSection();
+}
+
+const categoryNavigation = document.querySelector('[data-category-navigation]');
+
+if (categoryNavigation instanceof HTMLElement) {
+    const activeCategory = categoryNavigation.querySelector('.category-nav-link[aria-current="page"]');
+
+    if (activeCategory instanceof HTMLElement) {
+        const navigationBounds = categoryNavigation.getBoundingClientRect();
+        const categoryBounds = activeCategory.getBoundingClientRect();
+
+        if (categoryBounds.left < navigationBounds.left) {
+            categoryNavigation.scrollLeft -= navigationBounds.left - categoryBounds.left;
+        } else if (categoryBounds.right > navigationBounds.right) {
+            categoryNavigation.scrollLeft += categoryBounds.right - navigationBounds.right;
+        }
+    }
+}
+
 const filterControls = document.querySelectorAll('[data-filter-value]');
 const productCards = Array.from(document.querySelectorAll('[data-product-card]'));
 const filterEmptyState = document.querySelector('[data-filter-empty]');

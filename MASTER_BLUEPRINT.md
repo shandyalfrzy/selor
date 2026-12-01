@@ -12,14 +12,15 @@
 | Arsitektur | Laravel 12 modular monolith |
 | Backend dan ORM | PHP, Laravel 12, Eloquent |
 | Database | MySQL |
-| UI | Laravel Blade, Tailwind CSS, Alpine.js |
+| UI | Laravel Blade, Tailwind CSS 4, vanilla JavaScript |
+| Bahasa UI utama | English (public storefront, auth, account, cart, admin) |
 | Asset build | Vite |
-| Ikon | Lucide Icons |
+| Ikon | Inline SVG fungsional (tanpa paket ikon terpisah) |
 | Strategi | Implementasi bertahap, MVP terlebih dahulu |
 | Checkout | Akun customer wajib login |
 | Pembayaran | Payment gateway melalui adapter; provider TBD |
 | Pengiriman | Shipping aggregator melalui adapter; provider TBD |
-| Status dokumen | Baseline target; provider, kebijakan komersial, dan beberapa aturan operasional tetap TBD |
+| Status dokumen | Baseline Phase 0–2 selesai dan diterapkan ke `selor_db` (2026-12-01); Phase 3+ dan provider tetap pending |
 
 ## 1. Visi dan tujuan
 
@@ -31,7 +32,9 @@ stok, order, dan layanan pelanggan dari area admin.
 ### Tujuan bisnis
 
 1. Menyediakan pengalaman belanja yang terpercaya dan mudah dipakai di Indonesia.
-2. Menjaga identitas visual Quiet Luxury × Korean Minimalism × Modern Editorial
+2. Menjaga positioning internal Quiet Luxury × Korean Minimalism × Modern Editorial
+   dengan ekspresi visual yang ditetapkan di [Design System.md](./Design%20System.md)
+   (modern minimalism, system sans-serif, permukaan netral, bahasa UI utama English)
    tanpa mengorbankan kejelasan harga, stok, ongkir, dan status pesanan.
 3. Membuat katalog, transaksi, pembayaran, dan pengiriman bersumber dari data
    server yang dapat diaudit.
@@ -76,23 +79,33 @@ pemilik bisnis mengonfirmasi.
 | Runtime | PHP yang didukung Laravel 12; kompatibilitas diuji pada versi PHP deployment yang dipilih |
 | Application | Laravel 12, modular monolith, MVC dengan domain modules |
 | Persistence | MySQL dan Eloquent; skema berkembang melalui migration |
-| Web UI | Blade server-rendered, Tailwind CSS, Alpine.js |
+| Web UI | Blade server-rendered, Tailwind CSS 4, vanilla JavaScript |
 | Build | Vite |
-| Icons | Lucide Icons; penggunaan paket/aset harus mengikuti lisensi dan cara integrasi yang disetujui |
+| Icons | Small functional inline SVG icons; tidak ada paket ikon eksternal terpasang |
 | Charts | Chart.js hanya jika kebutuhan laporan memerlukannya; bukan dependency default |
 | Queue/cache | Laravel queue/cache abstraction; production driver dan infrastructure TBD |
 | Payment/shipping | Provider-agnostic contracts/adapters; tidak ada provider yang dipilih |
-| Testing | PHPUnit/Pest mengikuti baseline repository; feature, unit, authorization, concurrency, provider sandbox |
+| Testing | PHPUnit mengikuti baseline repository; feature, unit, authorization, concurrency, provider sandbox |
 
-**Kondisi repository saat blueprint dibuat:** project yang diperiksa adalah
-Laravel 12 dengan storefront katalog, admin session login, CRUD produk/kategori,
-MySQL/Laragon lokal, Tailwind CSS 4 dan Vite. `composer.json` belum mencantumkan
-Alpine.js atau Chart.js; `package.json` yang diperiksa juga belum mencantumkan
-Lucide Icons. Ini adalah kondisi saat audit dokumentasi, bukan persetujuan untuk
-menambah dependency sekarang. Verifikasi ulang manifest dan source sebelum
-pekerjaan implementasi; siapkan keputusan instalasi/integrasi dalam task fase
-yang relevan. Belum ada customer account, cart, checkout, payment, shipment, atau
-inventory variant dalam skema saat ini.
+**Baseline repository aktual (2026-12-01):** aplikasi berjalan di atas
+Laravel 12 (`^12.0`), PHP `^8.2`, MySQL/Laragon lokal (`selor_db`), Tailwind CSS 4
+(`@tailwindcss/vite`), dan Vite 6 (`vite`). `package.json` dan `composer.json`
+tidak memasang Alpine.js, Chart.js, maupun Lucide Icons. Bahasa utama seluruh
+antarmuka website adalah English sesuai [Design System.md](./Design%20System.md).
+
+- **Phase 1 (selesai dan diterapkan ke `selor_db`):** kategori, produk,
+  `product_variants`, `product_images`, `inventory_reservations`, dan ledger
+  `inventory_movements` beserta storefront katalog dan manajemen inventori admin.
+- **Phase 2 (selesai dan diterapkan ke `selor_db`):** autentikasi customer
+  (registrasi, login, logout, verifikasi email, password reset broker `customers`),
+  profil, `addresses` milik customer, serta `carts` dan `cart_items` account-only.
+- **Belum diimplementasikan (Phase 3+):** checkout, `orders`, `order_items`,
+  `payments`, `shipments`, `webhook_events`, `idempotency_keys`, dan `audit_logs`.
+  Urutan implementasi bertahap Phase 3 (3.0 decision gates → 3.1 schema/domain
+  foundation → 3.2 checkout review → 3.3 order creation/reservation/idempotency →
+  3.4 order history/cancellation/expiry → 3.5 payment integration terpisah)
+  mengacu pada [IMPLEMENTATION_ROADMAP.md](./IMPLEMENTATION_ROADMAP.md) setelah
+  gerbang UI [Design System.md](./Design%20System.md) terpenuhi.
 
 ## 5. Arsitektur sistem
 

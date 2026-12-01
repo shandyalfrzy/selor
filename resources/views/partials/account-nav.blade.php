@@ -7,11 +7,11 @@
     ];
 @endphp
 
-<nav class="flex flex-wrap gap-x-6 gap-y-3 border-y border-border py-4 text-xs" aria-label="Account">
+<nav class="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-border py-2 text-xs" aria-label="Account">
     @foreach ($links as $link)
         <a
             @class([
-                'font-medium transition-colors hover:text-olive',
+                'inline-flex min-h-11 items-center font-medium transition-colors hover:text-olive',
                 'text-charcoal underline underline-offset-4' => $link['active'],
                 'text-muted' => ! $link['active'],
             ])
@@ -22,6 +22,6 @@
 
     <form class="ml-auto" method="POST" action="{{ route('customer.logout') }}">
         @csrf
-        <button class="text-muted underline underline-offset-4 transition-colors hover:text-olive" type="submit">Sign out</button>
+        <button class="inline-flex min-h-11 items-center text-muted underline underline-offset-4 transition-colors hover:text-olive" type="submit">Sign out</button>
     </form>
 </nav>

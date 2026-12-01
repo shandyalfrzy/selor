@@ -46,8 +46,12 @@ class PublicStorefrontTest extends TestCase
             ->assertSee('Essentials')
             ->assertSee('Essential Tee')
             ->assertSee('Rp 189.000')
-            ->assertSee('Defined by')
-            ->assertSee('images/Model%20Selor.jpg')
+            ->assertSee('Style without boundaries.')
+            ->assertSee('Explore collection')
+            ->assertSee('The signature collection')
+            ->assertSee('images/Sélor Fashion Trio Cutout.png')
+            ->assertSee('data-section-link="products"', false)
+            ->assertSee('aria-current="location"', false)
             ->assertSee('images/S%C3%A9lor%20Logo.png');
     }
 
@@ -57,5 +61,111 @@ class PublicStorefrontTest extends TestCase
             ->assertOk()
             ->assertSee('No collections are available yet.')
             ->assertSee('No products are available at the moment.');
+    }
+
+    public function test_catalog_category_navigation_preserves_search_sort_and_active_category(): void
+    {
+        $category = Category::query()->create([
+            'name' => 'Signature Layers',
+            'slug' => 'signature-layers',
+            'is_active' => true,
+        ]);
+
+        $response = $this->get(route('catalog.index', [
+            'q' => 'linen',
+            'sort' => 'latest',
+            'category' => $category->id,
+        ]));
+
+        $response->assertOk()
+            ->assertSee('aria-label="Product categories"', false)
+            ->assertSee('All Products')
+            ->assertSee('Signature Layers')
+            ->assertSee(e(route('catalog.index', [
+                'q' => 'linen',
+                'sort' => 'latest',
+                'category' => $category->id,
+            ])), false)
+            ->assertSee('href="'.e(route('catalog.index', [
+                'q' => 'linen',
+                'sort' => 'latest',
+            ])).'"', false)
+            ->assertSee('name="category" value="'.$category->id.'"', false)
+            ->assertSee('name="q"', false)
+            ->assertSee('name="sort"', false)
+            ->assertDontSee('catalog-category', false);
+
+        $this->assertMatchesRegularExpression(
+            '/href="'.preg_quote(e(route('catalog.index', [
+                'q' => 'linen',
+                'sort' => 'latest',
+                'category' => $category->id,
+            ])), '/').'"\s+aria-current="page"/',
+            $response->getContent(),
+        );
+    }
+
+    public function test_all_products_category_is_current_without_a_category_filter(): void
+    {
+        $response = $this->get(route('catalog.index'));
+
+        $response->assertOk()
+            ->assertSee(e(route('catalog.index')), false);
+
+        $this->assertMatchesRegularExpression(
+            '/href="'.preg_quote(e(route('catalog.index')), '/').'"\s+aria-current="page"/',
+            $response->getContent(),
+        );
+    }
+
+    public function test_catalog_pagination_retains_category_search_and_sort_filters(): void
+    {
+        $category = Category::query()->create([
+            'name' => 'Pagination Test',
+            'slug' => 'pagination-test',
+            'is_active' => true,
+        ]);
+
+        for ($index = 1; $index <= 13; $index++) {
+            $product = Product::query()->create([
+                'category_id' => $category->id,
+                'name' => 'Pagination Tee '.$index,
+                'slug' => 'pagination-tee-'.$index,
+                'description' => 'A considered everyday piece.',
+                'base_price' => 189000,
+                'price' => 189000,
+                'stock' => 1,
+                'size' => 'M',
+                'color' => 'Ivory',
+                'status' => 'active',
+                'published_at' => now(),
+            ]);
+
+            ProductVariant::query()->create([
+                'product_id' => $product->id,
+                'sku' => 'PAGINATION-TEE-'.$index,
+                'size' => 'M',
+                'color' => 'Ivory',
+                'stock_on_hand' => 1,
+                'stock_reserved' => 0,
+                'is_active' => true,
+                'is_legacy_unallocated' => false,
+            ]);
+        }
+
+        $response = $this->get(route('catalog.index', [
+            'q' => 'Pagination',
+            'category' => $category->id,
+            'sort' => 'price_low',
+        ]));
+
+        $response->assertOk()
+            ->assertSee('13 products')
+            ->assertSee('page=2', false);
+
+        $this->assertMatchesRegularExpression(
+            '/href="(?=[^"]*q=Pagination)(?=[^"]*category='.$category->id.')(?=[^"]*sort=price_low)(?=[^"]*page=2)[^"]*"/',
+            $response->getContent(),
+        );
     }
 }

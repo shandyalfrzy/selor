@@ -14,6 +14,8 @@ class AdminAuthenticationTest extends TestCase
         $this->get(route('admin.login'))
             ->assertOk()
             ->assertSee('Manage products and store operations.')
+            ->assertSee('images/Sélor Fashion Trio Cutout.png')
+            ->assertDontSee('images/Model%20Selor.jpg')
             ->assertSee('Sign in');
     }
 

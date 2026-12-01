@@ -18,22 +18,23 @@
             </a>
 
             <nav class="hidden items-center gap-6 text-xs font-medium lg:flex" aria-label="Main navigation">
-                <a class="transition-colors hover:text-olive" href="{{ route('home') }}#home">Home</a>
-                <a class="transition-colors hover:text-olive" href="{{ route('home') }}#collections">Collections</a>
-                <a class="transition-colors hover:text-olive" href="{{ route('home') }}#about">About</a>
-                <a class="transition-colors hover:text-olive" href="{{ route('home') }}#contact">Contact</a>
+                <a class="nav-interaction" href="{{ route('home') }}#home" data-section-link="home" @if (request()->routeIs('home')) aria-current="location" @endif>Home</a>
+                <a class="nav-interaction" href="{{ route('home') }}#collections" data-section-link="collections">Collections</a>
+                <a class="nav-interaction" href="{{ route('home') }}#products" data-section-link="products">Products</a>
+                <a class="nav-interaction" href="{{ route('home') }}#about" data-section-link="about">About</a>
+                <a class="nav-interaction" href="{{ route('home') }}#contact" data-section-link="contact">Contact</a>
                 @auth
                     @if (auth()->user()->hasAnyRole('customer'))
-                        <a class="transition-colors hover:text-olive" href="{{ route('cart.index') }}">Cart</a>
-                        <a class="transition-colors hover:text-olive" href="{{ route('account.index') }}">Account</a>
+                        <a class="nav-interaction" href="{{ route('cart.index') }}" @if (request()->routeIs('cart.*')) aria-current="page" @endif>Cart</a>
+                        <a class="nav-interaction" href="{{ route('account.index') }}" @if (request()->routeIs('account.*')) aria-current="page" @endif>Account</a>
                     @endif
                 @else
-                    <a class="transition-colors hover:text-olive" href="{{ route('customer.login') }}">Sign in</a>
+                    <a class="nav-interaction" href="{{ route('customer.login') }}" @if (request()->routeIs('customer.login')) aria-current="page" @endif>Sign in</a>
                 @endauth
             </nav>
 
             <div class="flex items-center gap-3">
-                <a class="btn-primary hidden sm:inline-flex" href="{{ route('catalog.index') }}">
+                <a class="btn-primary btn-slide btn-slide-primary hidden sm:inline-flex" href="{{ route('catalog.index') }}" @if (request()->routeIs('catalog.index')) aria-current="page" @endif>
                     Shop now
                 </a>
                 <button class="inline-flex h-11 w-11 items-center justify-center rounded-sm border border-border-strong transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-navigation" data-menu-toggle>
@@ -46,19 +47,20 @@
 
         <nav class="mobile-navigation border-t border-border bg-white px-5 py-4 lg:hidden" id="mobile-navigation" aria-label="Mobile navigation" data-mobile-navigation hidden>
             <div class="site-container flex flex-col gap-1">
-                <a class="py-3 text-sm" href="{{ route('home') }}#home">Home</a>
-                <a class="py-3 text-sm" href="{{ route('home') }}#collections">Collections</a>
-                <a class="py-3 text-sm" href="{{ route('home') }}#about">About</a>
-                <a class="py-3 text-sm" href="{{ route('home') }}#contact">Contact</a>
+                <a class="nav-interaction py-3 text-sm" href="{{ route('home') }}#home" data-section-link="home" @if (request()->routeIs('home')) aria-current="location" @endif>Home</a>
+                <a class="nav-interaction py-3 text-sm" href="{{ route('home') }}#collections" data-section-link="collections">Collections</a>
+                <a class="nav-interaction py-3 text-sm" href="{{ route('home') }}#products" data-section-link="products">Products</a>
+                <a class="nav-interaction py-3 text-sm" href="{{ route('home') }}#about" data-section-link="about">About</a>
+                <a class="nav-interaction py-3 text-sm" href="{{ route('home') }}#contact" data-section-link="contact">Contact</a>
                 @auth
                     @if (auth()->user()->hasAnyRole('customer'))
-                        <a class="py-3 text-sm" href="{{ route('cart.index') }}">Cart</a>
-                        <a class="py-3 text-sm" href="{{ route('account.index') }}">Account</a>
+                        <a class="nav-interaction py-3 text-sm" href="{{ route('cart.index') }}" @if (request()->routeIs('cart.*')) aria-current="page" @endif>Cart</a>
+                        <a class="nav-interaction py-3 text-sm" href="{{ route('account.index') }}" @if (request()->routeIs('account.*')) aria-current="page" @endif>Account</a>
                     @endif
                 @else
-                    <a class="py-3 text-sm" href="{{ route('customer.login') }}">Sign in</a>
+                    <a class="nav-interaction py-3 text-sm" href="{{ route('customer.login') }}" @if (request()->routeIs('customer.login')) aria-current="page" @endif>Sign in</a>
                 @endauth
-                <a class="btn-primary mt-2" href="{{ route('catalog.index') }}">Shop now</a>
+                <a class="btn-primary btn-slide btn-slide-primary mt-2" href="{{ route('catalog.index') }}" @if (request()->routeIs('catalog.index')) aria-current="page" @endif>Shop now</a>
             </div>
         </nav>
     </header>

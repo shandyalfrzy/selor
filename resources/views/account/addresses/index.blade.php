@@ -28,7 +28,7 @@
         @else
             <div class="grid gap-4 sm:grid-cols-2">
                 @foreach ($addresses as $address)
-                    <article class="flex min-w-0 flex-col border border-border bg-white p-5">
+                    <article class="flex min-w-0 flex-col rounded-sm border border-border bg-white p-5">
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <h2 class="text-sm font-medium">{{ $address->label ?: 'Address' }}</h2>
                             @if ($address->is_default)
@@ -51,21 +51,21 @@
                             @endif
                         </address>
 
-                        <div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4 text-xs">
-                            <a class="underline underline-offset-4 hover:text-olive" href="{{ route('account.addresses.edit', $address) }}">Edit</a>
+                        <div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-xs">
+                            <a class="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-olive" href="{{ route('account.addresses.edit', $address) }}">Edit</a>
 
                             @unless ($address->is_default)
                                 <form method="POST" action="{{ route('account.addresses.default', $address) }}">
                                     @csrf
                                     @method('PATCH')
-                                    <button class="underline underline-offset-4 hover:text-olive" type="submit">Make default</button>
+                                    <button class="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-olive" type="submit">Make default</button>
                                 </form>
                             @endunless
 
                             <form class="ml-auto" method="POST" action="{{ route('account.addresses.destroy', $address) }}" onsubmit="return confirm('Remove this address?')">
                                 @csrf
                                 @method('DELETE')
-                                <button class="text-danger underline underline-offset-4" type="submit">Remove</button>
+                                <button class="inline-flex min-h-11 items-center text-danger underline underline-offset-4" type="submit">Remove</button>
                             </form>
                         </div>
                     </article>

@@ -10,8 +10,8 @@
 @section('content')
     <section class="rounded-sm border border-border bg-white">
         <div class="flex items-center justify-between border-b border-border px-5 py-4 sm:px-6">
-            <p class="text-sm">{{ $products->total() }} products</p>
-            <a class="text-xs underline decoration-border underline-offset-4 hover:text-olive" href="{{ route('admin.categories.index') }}">Manage categories</a>
+            <p class="text-sm tabular-nums">{{ $products->total() }} products</p>
+            <a class="inline-flex min-h-11 items-center text-xs underline decoration-border underline-offset-4 hover:text-olive" href="{{ route('admin.categories.index') }}">Manage categories</a>
         </div>
 
         @if ($products->isNotEmpty())
@@ -37,8 +37,8 @@
                                     </div>
                                 </td>
                                 <td class="px-5 py-4 text-muted">{{ $product->category?->name ?? 'Archived category' }}</td>
-                                <td class="whitespace-nowrap px-5 py-4">Rp {{ number_format((float) $product->base_price, 0, ',', '.') }}</td>
-                                <td class="px-5 py-4">{{ $product->available_stock }}</td>
+                                <td class="whitespace-nowrap px-5 py-4 tabular-nums">Rp {{ number_format((float) $product->base_price, 0, ',', '.') }}</td>
+                                <td class="px-5 py-4 tabular-nums">{{ $product->available_stock }}</td>
                                 <td class="px-5 py-4">
                                     <span class="inline-flex min-h-8 items-center rounded-sm border border-border px-2 text-xs {{ $product->status === 'active' ? 'text-olive' : 'text-muted' }}">{{ ucfirst($product->status) }}</span>
                                 </td>

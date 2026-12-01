@@ -4,29 +4,30 @@
 
 @section('content')
 <main id="main-content">
-    <section class="section-space pb-12 sm:pb-16" id="home">
-        <div class="site-container grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
-            <div class="max-w-2xl py-2 lg:py-6">
-                <h1 class="display-heading hero-title max-w-[10ch]">
-                    Defined by Simplicity.
-                </h1>
-                <p class="mt-5 max-w-md text-base leading-7 text-muted">
-                    Contemporary unisex clothing designed for everyday wear.
-                </p>
-                <a class="btn-primary mt-6" href="#collections">
-                    Explore collections
-                </a>
-            </div>
+    <section class="border-b border-border bg-bg py-4 sm:py-6 lg:py-8" id="home">
+        <div class="site-container">
+            <div class="hero-stage">
+                <h1 class="hero-wordmark">SÉLOR</h1>
 
-            <figure class="hero-visual relative overflow-hidden bg-surface">
-                <img
-                    src="{{ asset('images/Model%20Selor.jpg') }}"
-                    alt="Model wearing a neutral-toned outfit in an editorial fashion photo"
-                    fetchpriority="high"
-                    width="736"
-                    height="1104"
-                >
-            </figure>
+                <figure class="hero-model-layer">
+                    <img
+                        src="{{ asset('images/Sélor Fashion Trio Cutout.png') }}"
+                        alt="Three SÉLOR models wearing cream, black, and beige looks"
+                        fetchpriority="high"
+                        width="1535"
+                        height="1024"
+                    >
+                </figure>
+
+                <div class="hero-copy">
+                    <p>Style without boundaries.</p>
+                    <a class="btn-primary px-6" href="{{ route('catalog.index') }}">
+                        Explore collection
+                    </a>
+                </div>
+
+                <p class="hero-collection-label">The signature collection</p>
+            </div>
         </div>
     </section>
 
@@ -84,7 +85,7 @@
                 <div class="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3 xl:grid-cols-4">
                     @foreach ($products as $product)
                         <article class="product-card min-w-0" data-product-card data-category-id="{{ $product->category_id }}">
-                            <div class="product-image relative bg-beige">
+                            <div class="product-image relative bg-surface">
                                 <a href="{{ route('catalog.show', $product) }}" aria-label="View {{ $product->name }}">
                                     <img
                                         class="block"

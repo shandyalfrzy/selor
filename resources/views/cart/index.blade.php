@@ -68,7 +68,7 @@
                                                 @endif
                                             </p>
                                         </div>
-                                        <p class="shrink-0 text-sm">Rp {{ number_format($line['unit_price'], 0, ',', '.') }}</p>
+                                        <p class="shrink-0 text-sm font-medium tabular-nums">Rp {{ number_format($line['unit_price'], 0, ',', '.') }}</p>
                                     </div>
 
                                     <p class="mt-3 text-xs {{ $line['is_available'] ? 'text-success' : 'text-danger' }}">
@@ -122,7 +122,7 @@
                                     </div>
 
                                     <p class="mt-4 border-t border-border pt-3 text-xs text-muted">
-                                        Line total: <span class="font-medium text-charcoal">Rp {{ number_format($line['line_total'], 0, ',', '.') }}</span>
+                                        Line total: <span class="font-medium text-charcoal tabular-nums">Rp {{ number_format($line['line_total'], 0, ',', '.') }}</span>
                                     </p>
                                 </div>
                             </li>
@@ -139,11 +139,11 @@
                         <dl class="mt-5 space-y-3 border-b border-border pb-5 text-sm">
                             <div class="flex items-center justify-between gap-4">
                                 <dt class="text-muted">Items</dt>
-                                <dd>{{ $summary['item_count'] }}</dd>
+                                <dd class="tabular-nums">{{ $summary['item_count'] }}</dd>
                             </div>
                             <div class="flex items-center justify-between gap-4">
                                 <dt class="text-muted">Subtotal</dt>
-                                <dd>Rp {{ number_format($summary['subtotal'], 0, ',', '.') }}</dd>
+                                <dd class="tabular-nums">Rp {{ number_format($summary['subtotal'], 0, ',', '.') }}</dd>
                             </div>
                             <div class="flex items-center justify-between gap-4">
                                 <dt class="text-muted">Shipping</dt>
@@ -153,7 +153,7 @@
 
                         <div class="mt-5 flex items-center justify-between gap-4 text-sm font-medium">
                             <span>Indicative total</span>
-                            <span>Rp {{ number_format($summary['subtotal'], 0, ',', '.') }}</span>
+                            <span class="tabular-nums">Rp {{ number_format($summary['subtotal'], 0, ',', '.') }}</span>
                         </div>
 
                         <p class="mt-5 text-xs leading-6 text-muted">

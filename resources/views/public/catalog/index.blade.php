@@ -10,30 +10,53 @@
             <p class="mt-3 max-w-xl text-sm leading-6 text-muted">Browse current products, categories, and available sizes.</p>
         </div>
 
-        <form class="mb-7 grid gap-4 border-b border-border pb-6 sm:grid-cols-[minmax(0,1fr)_14rem_13rem_auto] sm:items-end" action="{{ route('catalog.index') }}" method="GET">
+        @php
+            $categoryNavigationFilters = array_filter(
+                ['q' => $filters['q'] ?? null, 'sort' => $filters['sort'] ?? null],
+                static fn ($value) => $value !== null && $value !== '',
+            );
+            $activeCategoryId = isset($filters['category']) ? (string) $filters['category'] : '';
+        @endphp
+
+        <nav class="category-navigation mb-5 sm:mb-6" aria-label="Product categories" data-category-navigation>
+            <div class="category-navigation-list">
+                <a
+                    class="category-nav-link nav-interaction"
+                    href="{{ route('catalog.index', $categoryNavigationFilters) }}"
+                    @if ($activeCategoryId === '') aria-current="page" @endif
+                >All Products</a>
+                @foreach ($categories as $category)
+                    @php
+                        $categoryNavigationParameters = $categoryNavigationFilters;
+                        $categoryNavigationParameters['category'] = $category->id;
+                    @endphp
+                    <a
+                        class="category-nav-link nav-interaction"
+                        href="{{ route('catalog.index', $categoryNavigationParameters) }}"
+                        @if ($activeCategoryId === (string) $category->id) aria-current="page" @endif
+                    >{{ $category->name }}</a>
+                @endforeach
+            </div>
+        </nav>
+
+        <form class="mb-7 grid gap-4 border-b border-border pb-6 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-end" action="{{ route('catalog.index') }}" method="GET">
+            @if (isset($filters['category']))
+                <input type="hidden" name="category" value="{{ $filters['category'] }}">
+            @endif
             <div>
-                <label class="block text-[0.8125rem] font-medium" for="catalog-search">Search products</label>
-                <input class="mt-2 min-h-11 w-full rounded-sm border border-border-strong bg-white px-3 text-sm focus:border-charcoal focus:outline-none focus-visible:outline focus-visible:outline-2" id="catalog-search" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100">
+                <label class="form-label" for="catalog-search">Search products</label>
+                <input class="form-input" id="catalog-search" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100">
             </div>
             <div>
-                <label class="block text-[0.8125rem] font-medium" for="catalog-category">Category</label>
-                <select class="mt-2 min-h-11 w-full rounded-sm border border-border-strong bg-white px-3 text-sm focus:border-charcoal focus:outline-none focus-visible:outline focus-visible:outline-2" id="catalog-category" name="category">
-                    <option value="">All categories</option>
-                    @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected((string) ($filters['category'] ?? '') === (string) $category->id)>{{ $category->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-[0.8125rem] font-medium" for="catalog-sort">Sort by</label>
-                <select class="mt-2 min-h-11 w-full rounded-sm border border-border-strong bg-white px-3 text-sm focus:border-charcoal focus:outline-none focus-visible:outline focus-visible:outline-2" id="catalog-sort" name="sort">
+                <label class="form-label" for="catalog-sort">Sort by</label>
+                <select class="form-input" id="catalog-sort" name="sort">
                     <option value="featured" @selected(($filters['sort'] ?? 'featured') === 'featured')>Featured</option>
                     <option value="latest" @selected(($filters['sort'] ?? '') === 'latest')>Recently added</option>
                     <option value="price_low" @selected(($filters['sort'] ?? '') === 'price_low')>Price: low to high</option>
                     <option value="price_high" @selected(($filters['sort'] ?? '') === 'price_high')>Price: high to low</option>
                 </select>
             </div>
-            <button class="btn-primary" type="submit">Apply filters</button>
+            <button class="btn-primary btn-slide btn-slide-primary" type="submit">Apply filters</button>
         </form>
 
         <p class="mb-5 text-sm text-muted">{{ $products->total() }} {{ \Illuminate\Support\Str::plural('product', $products->total()) }}</p>
@@ -71,7 +94,7 @@
             <div class="border-y border-border py-10 text-center">
                 <h2 class="display-heading text-2xl sm:text-3xl">No products found</h2>
                 <p class="mt-3 text-sm text-muted">Try a different search or category.</p>
-                <a class="btn-secondary mt-5" href="{{ route('catalog.index') }}">Clear filters</a>
+                <a class="btn-secondary btn-slide btn-slide-secondary mt-5" href="{{ route('catalog.index') }}">Clear filters</a>
             </div>
         @endif
     </div>

@@ -50,7 +50,7 @@
                 <p class="mt-1 text-xs text-muted">Review your selection</p>
             </a>
 
-            <div class="border border-border bg-white p-6">
+            <div class="rounded-sm border border-border bg-white p-5">
                 <p class="text-xs font-medium text-muted">Account status</p>
                 <p class="mt-3 text-sm font-medium">{{ $user->hasVerifiedEmail() ? 'Email verified' : 'Email not verified' }}</p>
                 <p class="mt-1 text-xs text-muted">Status: {{ ucfirst($user->status) }}</p>
