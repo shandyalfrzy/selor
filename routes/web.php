@@ -16,6 +16,7 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
@@ -83,6 +84,7 @@ Route::middleware(['auth', 'customer.active'])->group(function () {
     Route::delete('/cart/items/{cartItem}', [CartController::class, 'destroy'])
         ->middleware('throttle:customer-cart')
         ->name('cart.items.destroy');
+    Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.review');
 });
 
 Route::prefix('admin')->name('admin.')->group(function () {

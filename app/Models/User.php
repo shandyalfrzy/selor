@@ -82,6 +82,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(Cart::class)->where('status', Cart::STATUS_ACTIVE);
     }
 
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     public function hasAnyRole(string ...$roles): bool
     {
         return $this->roles()->whereIn('name', $roles)->exists();

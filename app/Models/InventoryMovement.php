@@ -42,6 +42,11 @@ class InventoryMovement extends Model
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
+
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_user_id');

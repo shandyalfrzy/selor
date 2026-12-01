@@ -64,6 +64,11 @@ class Product extends Model
         return $this->hasOne(ProductImage::class)->where('is_primary', true);
     }
 
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
     public function getAvailableStockAttribute(): int
     {
         if ($this->relationLoaded('variants')) {

@@ -7,7 +7,7 @@
 | Platform | Laravel 12 modular monolith, Blade, Tailwind CSS 4, vanilla JavaScript, MySQL, Vite |
 | Checkout model | Account-only; customer harus login |
 | Dokumen induk | [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) |
-| Status | Keputusan bisnis Phase 3 MVP disetujui; checkout/order belum diimplementasikan; provider integrasi TBD |
+| Status | Keputusan bisnis Phase 3 MVP disetujui; fondasi schema/domain Phase 3.1 dan checkout review Phase 3.2 tersedia di repository; migration Phase 3.1 belum diterapkan ke database operasional; order creation dan provider integrasi TBD |
 
 ## 1. Ringkasan produk
 
@@ -20,8 +20,10 @@ pemenuhan pesanan.
 dinamis, admin session login, CRUD kategori dan produk, seeder, integrasi gambar
 dasar, varian produk dan inventory ledger (Phase 1), serta customer auth,
 profile, addresses, dan account-only cart (Phase 2), yang migration-nya telah
-diterapkan ke `selor_db`. Keputusan bisnis Phase 3 MVP sudah final, tetapi
-checkout, orders, reservation lifecycle, payment, dan shipment belum
+diterapkan ke `selor_db`. Keputusan bisnis Phase 3 MVP sudah final. Fondasi
+schema/domain Phase 3.1 tersedia di repository, tetapi migration belum
+diterapkan ke `selor_db`; halaman checkout review Phase 3.2 kini memvalidasi ulang cart secara
+read-only. Order creation, reservation lifecycle, payment, dan shipment belum
 diimplementasikan. Payment gateway dan shipping provider belum dipilih.
 
 ### Tujuan

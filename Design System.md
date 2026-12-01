@@ -520,8 +520,11 @@ The approved refinement was delivered in stages:
 5. **Documentation alignment:** approved English-language policy and current
    Phase 2 deployment status.
 
-Checkout, orders, payment, schema changes, migrations, and operational data
-changes are outside this refinement and remain unimplemented.
+6. **Phase 3.2 checkout review:** an English, read-only review page uses the
+   existing visual tokens, accessible form controls, and responsive layout.
+
+Order creation, payment, schema changes, migrations, and operational data
+changes remain outside this UI refinement.
 
 ## 15. Checklist UI release
 

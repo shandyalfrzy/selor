@@ -4,9 +4,13 @@ Dokumen ini mendeskripsikan schema yang ada dan **target schema** untuk
 e-commerce bertahap. Repository memiliki tabel katalog/varian/inventory Phase 1
 serta customer account, `addresses`, `carts`, dan `cart_items` Phase 2. Pemilik
 project mengonfirmasi migration Phase 2 telah diterapkan ke database operasional
-`selor_db`. Tabel order, payment, dan shipment pada bagian berikutnya merupakan
-target Phase 3+ dan belum diimplementasikan. Jangan menjalankan migration atau
-mengubah database hanya berdasarkan dokumen ini.
+`selor_db`. Fondasi schema/domain order Phase 3.1 kini tersedia dalam source
+repository, tetapi migration-nya belum diterapkan ke database operasional.
+Checkout review Phase 3.2 telah diimplementasikan tanpa perubahan schema atau
+penulisan data. Order creation, payment, dan shipment tetap target tahap
+berikutnya dan belum diimplementasikan.
+Jangan menjalankan migration atau mengubah database operasional hanya berdasarkan
+dokumen ini.
 
 Ketiga migration Phase 2 telah diuji `up`, `rollback`, dan `migrate` ulang pada
 scratch database MySQL 8.0.30, termasuk unique guard `carts.active_user_id` dan
@@ -257,23 +261,21 @@ sama idempotent. Checkout (Phase 3) harus reload server catalog dan stock.
 | Column | Type | Constraints / notes |
 |---|---|---|
 | `id` | BIGINT UNSIGNED | PK |
-| `order_number` | VARCHAR(19) | Unique; exact format `SEL-YYYYMMDD-XXXXXX` |
 | `user_id` | BIGINT UNSIGNED | FK users; preserve history by restrictive/deactivation policy |
 | `status` | VARCHAR(32) | Order state from section 4 |
+| `order_number` | VARCHAR(19) | Unique; exact format `SEL-YYYYMMDD-XXXXXX` |
 | `currency` | CHAR(3) | `IDR` baseline |
 | `subtotal` | DECIMAL(12,2) | Server-derived snapshot |
-| `discount_total` | DECIMAL(12,2) | `NOT NULL DEFAULT 0`; no discount/voucher/promo system in MVP |
-| `shipping_total` | DECIMAL(12,2) | Snapshot of configured flat Rp10,000/order |
-| `tax_total` | DECIMAL(12,2) | `NOT NULL DEFAULT 0`; no automatic tax in MVP |
-| `grand_total` | DECIMAL(12,2) | MVP invariant: `subtotal + shipping_total` |
-| `shipping_address_id` | BIGINT UNSIGNED NULL | FK addresses SET NULL; reference only |
+| `shipping_fee` | DECIMAL(12,2) | Snapshot of the `COMMERCE_SHIPPING_FEE` server setting; Rp10,000/order |
+| `total` | DECIMAL(12,2) | MVP invariant: `subtotal + shipping_fee` |
+| `shipping_address_id` | BIGINT UNSIGNED NULL | FK addresses SET NULL; optional reference only |
 | `shipping_address_snapshot` | JSON | Immutable delivery snapshot |
-| `billing_address_snapshot` | JSON NULL | Only if required by payment/tax policy |
-| `customer_note` | VARCHAR(500) NULL | Validated |
-| `idempotency_key` | VARCHAR(100) | Unique with user/operation strategy |
-| `placed_at` | TIMESTAMP NULL | Set when order creation commits |
 | `expires_at` | TIMESTAMP | Created at order creation + 24 hours; unpaid order expiry |
 | timestamps | TIMESTAMP | Laravel |
+
+Phase 3.1 intentionally does not add tax, discount, billing-address,
+customer-note, or payment columns. Idempotency records are stored in the
+separate `idempotency_keys` table.
 
 Order state values: `pending_payment`, `confirmed`, `processing`, `shipped`,
 `completed`, `cancelled`, `expired`, `payment_review`. Never infer payment state
@@ -281,23 +283,25 @@ from this column alone.
 
 Order number allocation uses an `order_number_sequences` counter keyed by
 business date (date from the configured application timezone) and a six-digit,
-zero-padded daily sequence. Increment/allocate the counter atomically in the
-order transaction; `orders.order_number` unique constraint remains the final
-collision guard. Fail closed if a daily sequence exceeds six digits; do not
-silently change the approved format. The order number is a display/reference
-identifier only and never authorizes access or replaces `user_id` ownership
-checks.
+zero-padded daily sequence. In a database transaction, insert the daily row if
+absent, lock it with `FOR UPDATE`, and increment it; do not derive the next value
+from `MAX(order_number)`. `orders.order_number` unique constraint remains the
+final collision guard. Fail closed if a daily sequence exceeds six digits; do
+not silently change the approved format. The order number is a
+display/reference identifier only and never authorizes access or replaces
+`user_id` ownership checks.
 
 **`order_number_sequences`:** `business_date` DATE primary key,
 `last_value` INT UNSIGNED, timestamps. Create/lock and increment the daily row
 transactionally so concurrent order creation cannot allocate the same number.
+The business date comes from the configured application timezone.
 
 ### 3.10 `order_items`
 
 | Column | Type | Constraints / notes |
 |---|---|---|
 | `id` | BIGINT UNSIGNED | PK |
-| `order_id` | BIGINT UNSIGNED | FK orders, cascade only if order purge policy allows; normally retain |
+| `order_id` | BIGINT UNSIGNED | FK orders RESTRICT; retain transaction history |
 | `product_id` | BIGINT UNSIGNED NULL | FK products SET NULL; optional historical reference |
 | `product_variant_id` | BIGINT UNSIGNED NULL | FK variants SET NULL |
 | `product_name` | VARCHAR(150) | Immutable snapshot |
@@ -305,14 +309,13 @@ transactionally so concurrent order creation cannot allocate the same number.
 | `variant_label` | VARCHAR(180) | Immutable size/color/options text |
 | `unit_price` | DECIMAL(12,2) | Price at purchase |
 | `quantity` | INT UNSIGNED | Positive |
-| `line_subtotal` | DECIMAL(12,2) | Unit price × quantity before discount |
-| `discount_amount` | DECIMAL(12,2) | `NOT NULL DEFAULT 0` in MVP; future snapshot only after approval |
-| `line_total` | DECIMAL(12,2) | Final line amount |
+| `subtotal` | DECIMAL(12,2) | Unit price × quantity |
 | `created_at`, `updated_at` | TIMESTAMP | Snapshot rows are not edited for catalog changes |
 
 Order item snapshots are authoritative for customer receipt/history. FK links
 are convenience only; historical records remain comprehensible after product
-archive or deletion.
+archive or deletion. MVP has no per-line discount or separate line-total
+columns.
 
 ### 3.11 `payments`
 
@@ -426,7 +429,7 @@ Indexes utama:
 
 - Unique: `users.email`, `categories.slug`, `products.slug`, `variants.sku`,
   `carts.active_user_id` (nullable), `(cart_id, product_variant_id)`,
-  `orders.order_number`, `(provider, provider_reference)`,
+  `orders.order_number`,
   `(provider, event_id)`, reservation `order_item_id`, idempotency scope,
   movement idempotency.
 - Foreign-key indexes pada seluruh FK.
@@ -434,11 +437,13 @@ Indexes utama:
   `products(status, is_featured, published_at)`, `variants(product_id, is_active)`,
   `images(product_id, sort_order)`.
 - Account: `users.status`, `addresses(user_id, is_default)`, `carts(user_id, status)`.
-- Account/order: `orders(user_id, created_at)`, `orders(status, created_at)`,
+- Account/order: `orders(user_id, created_at)`, `orders(status, expires_at)`,
+  `order_items(order_id, id)`,
   `payments(order_id, status)`, `shipments(order_id, status)`.
 - Admin search: gunakan prefix/normalized columns atau full-text hanya setelah
   requirement dan query plan diketahui.
-- `inventory_reservations(status, expires_at)`,
+- `order_number_sequences.business_date` (primary key),
+  `idempotency_keys(expires_at)`, `inventory_reservations(status, expires_at)`,
   `inventory_movements(variant_id, created_at)`,
   `webhook_events(status, received_at)`,
   `audit_logs(subject_type, subject_id, created_at)`.
@@ -446,9 +451,9 @@ Indexes utama:
 Constraint:
 
 - Amount >= 0; quantity > 0; `stock_reserved <= stock_on_hand`; valid status
-  allowlist; currency code; composite uniqueness. MVP orders require
-  `shipping_total = configured Rp10,000`, `discount_total = 0`, `tax_total = 0`,
-  and `grand_total = subtotal + shipping_total`.
+  allowlist; currency code; composite uniqueness. Order checks enforce
+  `total = subtotal + shipping_fee`; the domain service loads `shipping_fee`
+  from configuration. MVP has no tax or discount columns.
 - FK deletion behavior dipilih per histori: RESTRICT untuk katalog yang masih
   direferensikan; SET NULL untuk optional pointer historis; cascade hanya untuk
   dependent ephemeral rows (misalnya cart items/cart yang memang dihapus sesuai
@@ -467,11 +472,11 @@ yang benar-benar dijalankan. Gunakan `EXPLAIN` di staging/representative data.
 1. Reserve idempotency key dan periksa request hash.
 2. Lock varian terpilih dengan urutan ID stabil agar mengurangi deadlock.
 3. Reload produk/varian/harga dan validasi status, quantity, available stock.
-4. Muat ongkir flat Rp10.000 dari konfigurasi server; jika konfigurasi tidak
+4. Muat ongkir flat Rp10.000 dari konfigurasi server `COMMERCE_SHIPPING_FEE`; jika konfigurasi tidak
    tersedia/valid, gagalkan checkout tanpa fallback. Tidak ada shipping quote,
    pajak otomatis, atau diskon pada MVP.
-5. Hitung `subtotal`, `shipping_total`, dan `grand_total = subtotal +
-   shipping_total`; simpan `discount_total = 0` dan `tax_total = 0`.
+5. Hitung `subtotal`, `shipping_fee`, dan `total = subtotal + shipping_fee`.
+   MVP tidak menyimpan komponen pajak atau diskon.
 6. Lock/increment `order_number_sequences` untuk tanggal bisnis terkonfigurasi
    dan alokasikan nomor `SEL-YYYYMMDD-XXXXXX`.
 7. Buat order dan immutable `order_items` + address snapshot dengan

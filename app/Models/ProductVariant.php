@@ -59,6 +59,11 @@ class ProductVariant extends Model
         return $this->hasMany(InventoryReservation::class);
     }
 
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class, 'product_variant_id');
+    }
+
     public function getAvailableStockAttribute(): int
     {
         return max(0, $this->stock_on_hand - $this->stock_reserved);

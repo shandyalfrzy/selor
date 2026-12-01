@@ -20,7 +20,7 @@
 | Checkout | Akun customer wajib login |
 | Pembayaran | Gateway/provider TBD; integrasi dipisahkan dari order MVP sampai provider dan alurnya disetujui |
 | Pengiriman | Ongkir MVP flat Rp10.000/order; aggregator/kurir untuk fulfillment TBD |
-| Status dokumen | Phase 0–2 selesai dan diterapkan ke `selor_db` (2026-12-01); keputusan bisnis Phase 3 disetujui, implementasinya belum dimulai |
+| Status dokumen | Phase 0–2 selesai dan diterapkan ke `selor_db` (2026-12-01); Phase 3.1 schema/domain dan Phase 3.2 checkout review tersedia di repository, tetapi migration Phase 3.1 belum diterapkan ke `selor_db`; order creation dan tahap 3.3–3.5 belum diimplementasikan |
 
 ## 1. Visi dan tujuan
 
@@ -113,15 +113,19 @@ antarmuka website adalah English sesuai [Design System.md](./Design%20System.md)
 - **Phase 2 (selesai dan diterapkan ke `selor_db`):** autentikasi customer
   (registrasi, login, logout, verifikasi email, password reset broker `customers`),
   profil, `addresses` milik customer, serta `carts` dan `cart_items` account-only.
-- **Belum diimplementasikan (Phase 3+):** checkout, `orders`, `order_items`,
-  order-number counter, `payments`, `shipments`, `webhook_events`,
-  `idempotency_keys`, dan `audit_logs`. Keputusan bisnis dasar Phase 3 sudah
-  final; urutan implementasinya adalah 3.1 schema/domain foundation → 3.2
-  checkout review → 3.3 order creation/reservation/idempotency → 3.4 order
+- **Phase 3.1–3.2 (tersedia di repository):** schema/domain foundation dan
+  checkout review read-only. Migration Phase 3.1 belum diterapkan ke
+  `selor_db`.
+- **Belum diimplementasikan (Phase 3.3+):** order creation/reservation/
+  idempotency, `payments`, `shipments`, `webhook_events`, dan `audit_logs`.
+  Keputusan bisnis dasar Phase 3 sudah final; urutan implementasinya adalah
+  3.1 schema/domain foundation → 3.2 checkout review → 3.3
+  order creation/reservation/idempotency → 3.4 order
   history/cancellation/expiry → 3.5 payment integration terpisah setelah approval.
   Flat shipping MVP tidak memerlukan shipping aggregator.
   Detail tahap mengacu pada [IMPLEMENTATION_ROADMAP.md](./IMPLEMENTATION_ROADMAP.md).
-  Halaman checkout mengikuti gerbang UI [Design System.md](./Design%20System.md).
+  Checkout review menggunakan design tokens dan aturan aksesibilitas pada
+  [Design System.md](./Design%20System.md).
 
 ## 5. Arsitektur sistem
 

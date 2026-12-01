@@ -21,7 +21,9 @@ Repository memiliki Laravel 12, storefront katalog, admin login berbasis
 session dan CRUD categories/products, serta MySQL/Laragon local setup dengan
 Tailwind CSS 4 dan Vite. Pemilik project mengonfirmasi migration Phase 2 telah
 diterapkan ke database operasional `selor_db`, termasuk customer authentication,
-addresses, carts, dan cart items. Phase 3 checkout/order/payment belum
+addresses, carts, dan cart items. Fondasi schema/domain Phase 3.1 serta checkout
+review Phase 3.2 telah tersedia di repository; migration Phase 3.1 belum
+diterapkan ke `selor_db`. Order creation, reservation, dan payment belum
 diimplementasikan; payment provider dan alurnya tetap memerlukan persetujuan
 sebelum integrasi. Lakukan re-audit source, schema, dan dependency sebelum tiap
 fase.
@@ -240,6 +242,16 @@ blocking hanya untuk tahap 3.5.
   number counter/allocator. Alokasi dilakukan atomik; nomor tetap dilindungi
   unique constraint. Gagal eksplisit jika suffix enam digit habis.
 - Tidak ada mutasi data katalog/user. Migration harus reversible dengan aman.
+- Schema Phase 3.1 memakai snapshot alamat JSON, snapshot nama/SKU/varian/harga
+  item, serta `subtotal`, `shipping_fee`, dan `total`; tax/discount columns tidak
+  ditambahkan untuk MVP.
+
+**Status 2026-12-01:** fondasi schema/domain dan pengujian telah diimplementasikan
+di repository. Migration belum diterapkan ke database operasional `selor_db`;
+checkout review selesai pada Phase 3.2, sedangkan order creation dan reservation
+tetap menjadi tahap 3.3–3.4.
+Tes concurrency MySQL hanya dijalankan pada schema scratch khusus melalui
+`ORDER_TEST_MYSQL_*`; schema tersebut tidak boleh sama dengan `selor_db`.
 
 ### 3.2 Checkout review dan validasi server
 
@@ -254,6 +266,12 @@ blocking hanya untuk tahap 3.5.
 - Alamat default dapat dipilih; customer dapat menambah alamat dari halaman ini.
 - Tidak ada order dibuat pada tahap ini.
 
+**Status 2026-12-01:** route `GET /checkout`, validasi customer/alamat, pemuatan
+ulang data catalog dan stok, kalkulasi harga dari database, serta halaman review
+English telah diimplementasikan. Review tidak menulis cart, order, reservation,
+atau inventory. Tes fitur mencakup ownership, alamat tidak tersedia, harga
+berubah, stok, input finansial client, dan tidak adanya mutasi.
+
 ### 3.3 Order creation, reservation, dan idempotency
 
 - Route `POST /checkout` dengan idempotency key dan payload hash.
@@ -265,8 +283,8 @@ blocking hanya untuk tahap 3.5.
   tandai cart `converted`, lalu commit.
 - Harga server authoritative (`price_override` else `base_price`); total client
   diabaikan.
-- `grand_total = subtotal + shipping_total`; `discount_total = 0` dan
-  `tax_total = 0` pada MVP.
+- `total = subtotal + shipping_fee`; MVP tidak menyimpan komponen pajak atau
+  diskon.
 - Varian inactive, legacy/unallocated, terhapus, atau stok 0 ditolak.
 - Retry key/payload sama mengembalikan order yang sama; payload beda ditolak 409.
 - Jangan memanggil gateway di dalam transaction.
@@ -315,8 +333,8 @@ gateway. 3.5: payment integration end-to-end setelah provider dan flow disetujui
   memakai key sama ditolak.
 - Client tidak dapat mengubah harga, shipping amount, currency, atau total;
   ongkir berasal dari konfigurasi dan snapshot order.
-- Untuk setiap order, `shipping_total = Rp10.000`, `tax_total = 0`,
-  `discount_total = 0`, dan `grand_total = subtotal + shipping_total`.
+- Untuk setiap order, `shipping_fee = Rp10.000` dari konfigurasi server dan
+  `total = subtotal + shipping_fee`; MVP tidak mengenakan pajak atau diskon.
 - Order number memenuhi format dan unik; allocator aman terhadap request
   concurrent dan tidak dipakai untuk authorization.
 - Parallel last-unit purchases tidak oversell dan tidak menghasilkan stok negatif.

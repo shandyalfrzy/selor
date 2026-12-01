@@ -15,6 +15,10 @@ Ketiga status transaksi tidak saling menggantikan. Skema authoritative ada di
 [DATABASE_DESIGN.md](./DATABASE_DESIGN.md); kebutuhan fitur/security ada di
 [PRD.md](./PRD.md).
 
+**Status 2026-12-01:** checkout review Phase 3.2 tersedia sebagai halaman
+read-only. Order creation, reservation, dan payment flow pada diagram di bawah
+tetap merupakan alur target untuk tahap berikutnya.
+
 ## 1. Registrasi dan login
 
 ```mermaid
@@ -188,10 +192,10 @@ memerlukan actor, alasan, dan tidak boleh mengurangi stok di bawah reservasi.
 
 Ongkir MVP adalah flat **Rp10.000 per order**. Nilainya sama untuk semua alamat,
 berat, dan jumlah produk. Customer melihat ongkir sebagai baris terpisah pada
-ringkasan checkout; nilai yang sama disimpan sebagai `orders.shipping_total`
+ringkasan checkout; nilai yang sama disimpan sebagai `orders.shipping_fee`
 snapshot.
 
-Tarif dibaca dari konfigurasi server, bukan hardcoded di business logic.
+Tarif dibaca dari konfigurasi server `COMMERCE_SHIPPING_FEE`, bukan hardcoded di business logic.
 Konfigurasi yang hilang atau tidak valid menggagalkan checkout dengan error
 eksplisit; jangan menggunakan nilai fallback, meminta quote aggregator, atau
 mengubah total dari input client. Pengiriman fisik/kurir dan aggregator tetap
@@ -235,9 +239,9 @@ sequenceDiagram
 3. Server memvalidasi status produk/varian, harga saat ini, kepemilikan alamat,
    quantity, stok, dan konfigurasi ongkir. Tidak ada kupon, shipping quote,
    pajak otomatis, atau diskon pada MVP.
-4. Total dihitung server: `subtotal + shipping_total`; `shipping_total` berasal
-   dari konfigurasi flat Rp10.000 per order. Simpan `tax_total = 0` dan
-   `discount_total = 0`.
+4. Total dihitung server: `total = subtotal + shipping_fee`; `shipping_fee`
+   berasal dari konfigurasi flat Rp10.000 per order. MVP tidak menambah kolom
+   pajak atau diskon.
 5. Dalam satu DB transaction: reserve idempotency key, lock variant rows pada
    urutan stabil, alokasikan nomor order dari daily counter, buat order/items/
    address/amount snapshots, buat reservation 24 jam, update reserved counter,
