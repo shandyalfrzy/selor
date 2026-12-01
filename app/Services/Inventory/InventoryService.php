@@ -23,13 +23,13 @@ class InventoryService
     ): InventoryMovement {
         if (! in_array($direction, ['increase', 'decrease'], true) || $quantity < 1 || trim($reason) === '') {
             throw ValidationException::withMessages([
-                'quantity' => 'Arah, jumlah positif, dan alasan penyesuaian wajib valid.',
+                'quantity' => 'Choose a valid direction, positive quantity, and adjustment reason.',
             ]);
         }
 
         if ($idempotencyKey === '' || strlen($idempotencyKey) > 140) {
             throw ValidationException::withMessages([
-                'idempotency_key' => 'Kunci idempotensi tidak valid.',
+                'idempotency_key' => 'The idempotency key is invalid.',
             ]);
         }
 
@@ -45,7 +45,7 @@ class InventoryService
 
             if ($lockedVariant->product_id !== $product->id) {
                 throw ValidationException::withMessages([
-                    'variant_id' => 'Varian tidak lagi terhubung ke produk yang dipilih.',
+                    'variant_id' => 'This variant is no longer associated with the selected product.',
                 ]);
             }
 
@@ -64,13 +64,13 @@ class InventoryService
 
             if ($newStock < 0) {
                 throw ValidationException::withMessages([
-                    'quantity' => 'Stok fisik tidak boleh menjadi negatif.',
+                    'quantity' => 'Physical stock cannot be negative.',
                 ]);
             }
 
             if ($newStock < $lockedVariant->stock_reserved) {
                 throw ValidationException::withMessages([
-                    'quantity' => 'Stok tidak dapat dikurangi di bawah jumlah yang sedang direservasi.',
+                    'quantity' => 'Stock cannot be reduced below the quantity currently reserved.',
                 ]);
             }
 
@@ -115,13 +115,13 @@ class InventoryService
 
         if ($allocations === []) {
             throw ValidationException::withMessages([
-                'allocations' => 'Masukkan jumlah alokasi minimal satu varian.',
+                'allocations' => 'Enter an allocation quantity for at least one variant.',
             ]);
         }
 
         if (trim($reason) === '' || $idempotencyKey === '' || strlen($idempotencyKey) > 100) {
             throw ValidationException::withMessages([
-                'idempotency_key' => 'Kunci idempotensi dan alasan alokasi wajib valid.',
+                'idempotency_key' => 'A valid idempotency key and allocation reason are required.',
             ]);
         }
 
@@ -141,7 +141,7 @@ class InventoryService
 
             if ($lockedLegacy === null || ! $lockedLegacy->is_legacy_unallocated || $lockedLegacy->trashed()) {
                 throw ValidationException::withMessages([
-                    'legacy_variant_id' => 'Bucket stok legacy tidak valid.',
+                    'legacy_variant_id' => 'The legacy stock bucket is invalid.',
                 ]);
             }
 
@@ -167,7 +167,7 @@ class InventoryService
 
             if ($totalToAllocate > $availableLegacyStock) {
                 throw ValidationException::withMessages([
-                    'allocations' => 'Total alokasi melebihi stok legacy yang tersedia.',
+                    'allocations' => 'The allocation total exceeds the available legacy stock.',
                 ]);
             }
 
@@ -183,7 +183,7 @@ class InventoryService
                     || ! $target->is_active
                 ) {
                     throw ValidationException::withMessages([
-                        'allocations' => 'Target alokasi harus berupa varian aktif pada produk yang sama.',
+                        'allocations' => 'Each allocation target must be an active variant for this product.',
                     ]);
                 }
             }
@@ -253,7 +253,7 @@ class InventoryService
 
         if ($variantStock !== $product->stock) {
             throw ValidationException::withMessages([
-                'variant_id' => 'Stok lama belum dipetakan sepenuhnya. Jalankan dry-run backfill katalog dan tinjau hasilnya sebelum mengubah stok.',
+                'variant_id' => 'Legacy stock mapping is incomplete. Run the catalog backfill in dry-run mode and review the report before changing stock.',
             ]);
         }
     }
@@ -279,7 +279,7 @@ class InventoryService
             || $movement->actor_user_id !== $actorId
         ) {
             throw ValidationException::withMessages([
-                'idempotency_key' => 'Kunci permintaan sudah digunakan untuk penyesuaian yang berbeda.',
+                'idempotency_key' => 'This request key has already been used for a different adjustment.',
             ]);
         }
     }
@@ -306,7 +306,7 @@ class InventoryService
             || $sourceMovement->actor_user_id !== $actorId
         ) {
             throw ValidationException::withMessages([
-                'idempotency_key' => 'Kunci permintaan sudah digunakan untuk alokasi yang berbeda.',
+                'idempotency_key' => 'This request key has already been used for a different allocation.',
             ]);
         }
 
@@ -332,7 +332,7 @@ class InventoryService
                 || $movement->actor_user_id !== $actorId
             ) {
                 throw ValidationException::withMessages([
-                    'idempotency_key' => 'Kunci permintaan sudah digunakan untuk alokasi yang berbeda.',
+                    'idempotency_key' => 'This request key has already been used for a different allocation.',
                 ]);
             }
 

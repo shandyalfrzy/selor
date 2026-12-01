@@ -55,7 +55,7 @@ class PublicStorefrontTest extends TestCase
     {
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Collections will appear here when available.')
-            ->assertSee('No pieces available at the moment.');
+            ->assertSee('No collections are available yet.')
+            ->assertSee('No products are available at the moment.');
     }
 }

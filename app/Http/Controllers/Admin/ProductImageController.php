@@ -26,7 +26,7 @@ class ProductImageController extends Controller
 
         return redirect()
             ->route('admin.products.edit', $product)
-            ->with('success', 'Gambar utama produk berhasil diperbarui.');
+            ->with('success', 'Primary product image updated successfully.');
     }
 
     public function destroy(Product $product, ProductImage $productImage): RedirectResponse
@@ -69,12 +69,12 @@ class ProductImageController extends Controller
             $disk = Storage::disk('public');
 
             if ($disk->exists($path) && ! $disk->delete($path)) {
-                throw new RuntimeException('Gambar produk tidak dapat dihapus dari public storage.');
+                throw new RuntimeException('The product image could not be deleted from public storage.');
             }
         }
 
         return redirect()
             ->route('admin.products.edit', $product)
-            ->with('success', 'Gambar produk berhasil dihapus.');
+            ->with('success', 'Product image deleted successfully.');
     }
 }

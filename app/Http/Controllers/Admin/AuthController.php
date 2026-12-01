@@ -24,7 +24,7 @@ class AuthController extends Controller
 
         if (! Auth::attempt($credentials)) {
             return back()
-                ->withErrors(['email' => 'Email atau password tidak sesuai.'])
+                ->withErrors(['email' => 'The email address or password is incorrect.'])
                 ->onlyInput('email');
         }
 
@@ -34,7 +34,7 @@ class AuthController extends Controller
             $request->session()->regenerateToken();
 
             return back()
-                ->withErrors(['email' => 'Email atau password tidak sesuai.'])
+                ->withErrors(['email' => 'The email address or password is incorrect.'])
                 ->onlyInput('email');
         }
 

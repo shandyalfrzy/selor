@@ -5,8 +5,7 @@
 @section('content')
 <main id="main-content" class="section-space">
     <div class="site-container max-w-4xl">
-        <p class="eyebrow text-olive">Account</p>
-        <h1 class="display-heading mt-4 text-5xl leading-[0.95] sm:text-6xl">Profile</h1>
+        <h1 class="display-heading text-3xl sm:text-4xl">Profile</h1>
 
         <div class="mt-8">
             @include('partials.account-nav')

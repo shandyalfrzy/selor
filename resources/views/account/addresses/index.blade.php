@@ -5,8 +5,7 @@
 @section('content')
 <main id="main-content" class="section-space">
     <div class="site-container max-w-4xl">
-        <p class="eyebrow text-olive">Account</p>
-        <h1 class="display-heading mt-4 text-5xl leading-[0.95] sm:text-6xl">Addresses</h1>
+        <h1 class="display-heading text-3xl sm:text-4xl">Addresses</h1>
 
         <div class="mt-8">
             @include('partials.account-nav')
@@ -33,7 +32,7 @@
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <h2 class="text-sm font-medium">{{ $address->label ?: 'Address' }}</h2>
                             @if ($address->is_default)
-                                <span class="border border-olive px-2 py-1 text-[0.5625rem] uppercase tracking-[0.14em] text-olive">Default</span>
+                                <span class="rounded-sm border border-olive px-2 py-1 text-xs text-olive">Default</span>
                             @endif
                         </div>
 

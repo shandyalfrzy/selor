@@ -7,14 +7,14 @@ if (menuButton instanceof HTMLButtonElement && mobileNavigation instanceof HTMLE
     menuButton.addEventListener('click', () => {
         const isExpanded = menuButton.getAttribute('aria-expanded') === 'true';
         menuButton.setAttribute('aria-expanded', String(!isExpanded));
-        menuButton.setAttribute('aria-label', isExpanded ? 'Buka navigasi' : 'Tutup navigasi');
+        menuButton.setAttribute('aria-label', isExpanded ? 'Open navigation' : 'Close navigation');
         mobileNavigation.hidden = isExpanded;
     });
 
     mobileNavigation.querySelectorAll('a').forEach((link) => {
         link.addEventListener('click', () => {
             menuButton.setAttribute('aria-expanded', 'false');
-            menuButton.setAttribute('aria-label', 'Buka navigasi');
+            menuButton.setAttribute('aria-label', 'Open navigation');
             mobileNavigation.hidden = true;
         });
     });
@@ -80,12 +80,14 @@ if (adminMenuButton instanceof HTMLButtonElement && adminMobileNavigation instan
     adminMenuButton.addEventListener('click', () => {
         const isExpanded = adminMenuButton.getAttribute('aria-expanded') === 'true';
         adminMenuButton.setAttribute('aria-expanded', String(!isExpanded));
+        adminMenuButton.setAttribute('aria-label', isExpanded ? 'Open admin navigation' : 'Close admin navigation');
         adminMobileNavigation.classList.toggle('hidden', isExpanded);
     });
 
     adminMobileNavigation.querySelectorAll('a').forEach((link) => {
         link.addEventListener('click', () => {
             adminMenuButton.setAttribute('aria-expanded', 'false');
+            adminMenuButton.setAttribute('aria-label', 'Open admin navigation');
             adminMobileNavigation.classList.add('hidden');
         });
     });

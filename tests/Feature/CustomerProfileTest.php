@@ -124,7 +124,7 @@ class CustomerProfileTest extends TestCase
 
         $this->get(route('catalog.show', $product))
             ->assertOk()
-            ->assertSee('to add this piece to your cart')
+            ->assertSee('to add this product to your cart.')
             ->assertDontSee('Add to cart');
 
         $customer = $this->createCustomerUser();
@@ -143,7 +143,7 @@ class CustomerProfileTest extends TestCase
         $this->actingAs($admin)
             ->get(route('catalog.show', $product))
             ->assertOk()
-            ->assertSee('A customer account is required to add items to the cart.')
+            ->assertSee('Sign in with a customer account to add items to your cart.')
             ->assertDontSee('Add to cart');
     }
 

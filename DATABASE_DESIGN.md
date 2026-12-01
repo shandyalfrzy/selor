@@ -1,11 +1,12 @@
 # SÉLOR — Database Design
 
-Dokumen ini mendeskripsikan **target schema** untuk e-commerce bertahap. Sejak
-Phase 1 dan Phase 2, repository memiliki tabel katalog/varian/inventory serta
-tabel customer account, `addresses`, `carts`, dan `cart_items`. Migration Phase 2
-tersedia di repository; penerapan ke database operasional tetap memerlukan
-persetujuan dan verifikasi terpisah. Jangan menjalankan migration atau mengubah
-database hanya berdasarkan dokumen ini.
+Dokumen ini mendeskripsikan schema yang ada dan **target schema** untuk
+e-commerce bertahap. Repository memiliki tabel katalog/varian/inventory Phase 1
+serta customer account, `addresses`, `carts`, dan `cart_items` Phase 2. Pemilik
+project mengonfirmasi migration Phase 2 telah diterapkan ke database operasional
+`selor_db`. Tabel order, payment, dan shipment pada bagian berikutnya merupakan
+target Phase 3+ dan belum diimplementasikan. Jangan menjalankan migration atau
+mengubah database hanya berdasarkan dokumen ini.
 
 Ketiga migration Phase 2 telah diuji `up`, `rollback`, dan `migrate` ulang pada
 scratch database MySQL 8.0.30, termasuk unique guard `carts.active_user_id` dan
@@ -124,7 +125,7 @@ that every operational role must be enabled at initial launch.
 | Column | Type | Constraints / notes |
 |---|---|---|
 | `id` | BIGINT UNSIGNED | PK |
-| `user_id` | BIGINT UNSIGNED | FK users, cascade only according to account-retention policy |
+| `user_id` | BIGINT UNSIGNED | FK users with `ON DELETE CASCADE` in the current migration; apply account-retention policy before deleting users |
 | `label` | VARCHAR(80) | e.g. rumah/kantor, customer-defined |
 | `recipient_name` | VARCHAR(150) | Required |
 | `phone` | VARCHAR(32) | Required |

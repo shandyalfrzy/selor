@@ -4,7 +4,7 @@
 |---|---|
 | Product | SÉLOR fashion e-commerce |
 | Market | Indonesia |
-| Platform | Laravel 12 modular monolith, Blade, Tailwind CSS, Alpine.js, MySQL, Vite |
+| Platform | Laravel 12 modular monolith, Blade, Tailwind CSS 4, vanilla JavaScript, MySQL, Vite |
 | Checkout model | Account-only; customer harus login |
 | Dokumen induk | [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) |
 | Status | Target requirements; integrasi provider dan kebijakan komersial tertentu TBD |
@@ -132,8 +132,9 @@ user yang login.
 - Email verification tersedia melalui signed URL dan Laravel notification; pada
   environment lokal email masuk ke log, bukan dikirim. Verifikasi belum memblokir
   cart; kebijakan rilis menetapkannya sebagai syarat checkout Phase 3.
-- Migration Phase 2 belum diterapkan ke database operasional sampai ada
-  persetujuan eksplisit.
+- Pemilik project mengonfirmasi migration Phase 2 telah diterapkan ke database
+  operasional `selor_db`; customer authentication, address management, dan cart
+  tersedia pada schema operasional. Phase 3 belum diimplementasikan.
 
 ### 4.4 Checkout dan order
 

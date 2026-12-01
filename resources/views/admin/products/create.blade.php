@@ -2,7 +2,7 @@
 
 @section('title', 'Add product — SÉLOR Admin')
 @section('heading', 'Add new product')
-@section('description', 'Add a piece to the SÉLOR catalogue.')
+@section('description', 'Add a piece to the SÉLOR catalog.')
 
 @section('content')
     @include('admin.products._form', [

@@ -13,7 +13,7 @@ class AdminAuthenticationTest extends TestCase
     {
         $this->get(route('admin.login'))
             ->assertOk()
-            ->assertSee('Admin access')
+            ->assertSee('Manage products and store operations.')
             ->assertSee('Sign in');
     }
 

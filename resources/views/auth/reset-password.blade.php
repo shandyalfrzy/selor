@@ -6,8 +6,7 @@
 <main id="main-content" class="section-space">
     <div class="site-container grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
         <div class="max-w-sm">
-            <p class="eyebrow text-olive">Account</p>
-            <h1 class="display-heading mt-4 text-5xl leading-[0.95] sm:text-6xl">New password</h1>
+            <h1 class="display-heading text-3xl sm:text-4xl">Choose a new password</h1>
             <p class="mt-5 text-sm leading-7 text-muted">
                 Choose a new password for your SÉLOR account.
             </p>

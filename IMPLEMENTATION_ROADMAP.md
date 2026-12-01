@@ -16,13 +16,15 @@ acceptance criteria dan tesnya harus lulus.
 | 6 | Hardening & production launch | Reliability, privacy, security dan release gate |
 | 7 | Advanced features & growth | Promo/returns/analytics sesuai bukti bisnis |
 
-**Catatan kondisi saat dokumentasi:** repository sudah memiliki Laravel 12,
-storefront katalog, admin login berbasis session dan CRUD categories/products,
-serta MySQL/Laragon local setup. Sumber yang diperiksa memiliki Tailwind CSS 4
-dan Vite; Alpine.js dan Lucide Icons belum tampak pada dependency manifest saat
-audit. Database saat ini belum memiliki target tables orders, variants, carts,
-payments atau shipments. Status file dan dependency dapat berubah; lakukan
-re-audit sebelum tiap fase.
+**Baseline project (2026-12-01):** Phase 0, Phase 1, dan Phase 2 telah selesai.
+Repository memiliki Laravel 12, storefront katalog, admin login berbasis
+session dan CRUD categories/products, serta MySQL/Laragon local setup dengan
+Tailwind CSS 4 dan Vite. Pemilik project mengonfirmasi migration Phase 2 telah
+diterapkan ke database operasional `selor_db`, termasuk customer authentication,
+addresses, carts, dan cart items. Phase 3 checkout/order/payment belum
+diimplementasikan; payment provider dan alurnya tetap memerlukan persetujuan
+sebelum integrasi. Lakukan re-audit source, schema, dan dependency sebelum tiap
+fase.
 
 ## Phase 0 — Project Audit & Foundation
 
@@ -181,68 +183,128 @@ rate-limit boundary tests dan mobile keyboard/accessibility checks.
 
 - Customer auth, profile, addresses, cart, dan policy ownership sudah
   diimplementasikan di repository.
-- Migration `users.phone/status`, `addresses`, `carts`, dan `cart_items` tersedia
-  dan telah diverifikasi pada scratch database MySQL. Penerapan ke `selor_db`
-  menunggu persetujuan eksplisit.
+- Migration `users.phone/status`, `addresses`, `carts`, dan `cart_items` telah
+  diterapkan ke database operasional `selor_db` (batch 4) setelah backup penuh
+  `selor_db_pre_phase2_2026-12-01_10-27-11.sql` dan verifikasi baseline.
 - Verification email terkirim melalui Laravel notification; environment lokal
   memakai mail driver `log`. Verifikasi belum menjadi syarat cart; keputusan
   rilis menetapkannya sebagai syarat checkout pada Phase 3.
 - Checkout, order, payment, shipping, reservation, dan guest cart tetap di luar
   scope Phase 2.
 
-## Phase 3 — Checkout & Payment Gateway
+## Phase 3 — Checkout, Order & Payment (bertahap)
+
+Phase 3 tidak diimplementasikan sebagai satu rilis besar. Checkout, order, dan
+inventory reservation harus dapat berjalan dan diuji lebih dulu; payment gateway
+menjadi tahap terpisah setelah provider dan alur bisnisnya disetujui.
+
+**Gerbang UI:** refinement pada [Design System.md](./Design%20System.md) §14
+(UI-1 sampai UI-6) harus disetujui dan dieksekusi sebelum halaman checkout Phase 3
+dibangun, agar UI checkout tidak mewarisi pola lama yang dilarang.
 
 ### Objectives
 
-Membuat order snapshot dan payment state yang dapat dipercaya; memulai dari
-sandbox sampai provider dipilih dan disetujui.
+Membuat order snapshot, reservation, dan status order yang dapat dipercaya tanpa
+mengarang ongkir, pajak, atau status pembayaran. Payment hanya diaktifkan setelah
+provider, fee, expiry, refund, dan kontrak webhook diputuskan.
 
-### Features / implementation tasks
+### 3.0 Decision gates (blocking sebelum tahap terkait)
 
-1. Konfirmasi payment gateway, metode, fee, expiry, refund behavior, webhook
-   contract, sandbox dan production onboarding. Provider belum dipilih.
-2. Implement address snapshot, totals, quote interface/placeholder contract,
-   tax/discount rules yang telah disetujui.
-3. Checkout idempotency record, payload hash dan duplicate response.
-4. Order/order_items snapshot; inventory reservation transaction + `lockForUpdate`
-   varian; expired reservation scheduler.
-5. Payment adapter contract, sandbox adapter, payment attempts, normalized
-   statuses, timeout/retry behavior; jangan menahan row lock selama network call.
-6. Webhook inbox unique provider/event, signature validation, payload limits,
-   queued idempotent processor, amount/currency/reference checks.
-7. Reconciliation job dan `payment_review` exception handling; never auto-fulfill
-   late/conflicting payment.
-8. UI receipt, payment instructions/status, timeout/error dan retry path.
+1. Aturan shipping sementara: manual flat rate, free shipping, atau quote
+   service yang disetujui. Jangan memilih aggregator; jangan mengarang ongkir.
+2. Durasi expiry reservation dan order (`pending_payment`).
+3. Format `order_number` yang non-sekuensial.
+4. Kebijakan tax dan discount; default 0 sampai aturan disetujui.
+5. Apakah verifikasi email wajib sebelum checkout (keputusan rilis: ya).
+6. Provider payment, metode, fee, refund, dan sandbox — hanya untuk 3.5.
+
+### 3.1 Schema dan domain foundation
+
+- Migration `orders`, `order_items`, dan `idempotency_keys` sesuai
+  DATABASE_DESIGN; tambahkan FK `inventory_reservations.order_id`,
+  `inventory_reservations.order_item_id`, dan `inventory_movements.order_id`.
+- Index/unique: `order_number`, `(user_id, operation, key)`, `(provider,
+  provider_reference)` bila relevan, `(status, expires_at)`.
+- Model, status enum/constant, money helper, dan order number generator.
+- Tidak ada mutasi data katalog/user. Migration harus reversible dengan aman.
+
+### 3.2 Checkout review dan validasi server
+
+- Route `GET /checkout` hanya untuk customer login, aktif, dan terverifikasi.
+- Tampilkan pemilihan alamat milik customer, ringkasan cart dari server, dan
+  peringatan perubahan harga/stok.
+- `CheckoutReviewService` memuat ulang cart, varian, harga, status, dan stok;
+  mengembalikan daftar issue tanpa membuat reservasi atau mengubah data.
+- Alamat default dapat dipilih; customer dapat menambah alamat dari halaman ini.
+- Tidak ada order dibuat pada tahap ini.
+
+### 3.3 Order creation, reservation, dan idempotency
+
+- Route `POST /checkout` dengan idempotency key dan payload hash.
+- Satu DB transaction: kunci varian dengan `lockForUpdate` pada urutan ID stabil,
+  validasi `stock_on_hand - stock_reserved`, buat order + order_items + snapshot
+  alamat, buat reservation `active`, tambah `stock_reserved`, tulis movement
+  `reserved`, tandai cart `converted`, lalu commit.
+- Harga server authoritative (`price_override` else `base_price`); total client
+  diabaikan.
+- Varian inactive, legacy/unallocated, terhapus, atau stok 0 ditolak.
+- Retry key/payload sama mengembalikan order yang sama; payload beda ditolak 409.
+- Jangan memanggil gateway di dalam transaction.
+- Order creation hanya diaktifkan setelah decision gate shipping disetujui.
+
+### 3.4 Order history, cancellation, dan expiry
+
+- `GET /account/orders` dan detail order dengan ownership policy.
+- Pembatalan order `pending_payment` yang belum dibayar: release reservation
+  tepat satu kali, tulis movement `release`, set order `cancelled`.
+- Scheduler expiry melepas reservation `active` yang kedaluwarsa dan set order
+  `expired`; idempotent dan aman dijalankan berulang.
+- Order yang sudah dibayar tidak dibatalkan otomatis; menunggu kebijakan refund.
+
+### 3.5 Payment integration (persetujuan terpisah)
+
+- Kontrak `PaymentGateway`, adapter sandbox, tabel `payments`, dan
+  `webhook_events`.
+- Webhook: signature, payload limit, unique `(provider, event_id)`, queue
+  idempotent, validasi amount/currency/reference.
+- Reconciliation job dan `payment_review`; jangan auto-fulfill late/conflicting
+  payment.
+- UI instruksi/status pembayaran, timeout, retry, dan receipt.
+- Tidak ada payment produksi sebelum sandbox, webhook, rekonsiliasi, dan
+  ketentuan komersial diverifikasi.
 
 ### Dependencies
 
-Phase 1 inventory, Phase 2 customer/addresses/cart, Phase 0 business decisions
-dan sandbox access. Shipping quote service harus nyata atau proses manual
-sementara yang disetujui; jangan pura-pura hitung ongkir.
+Phase 1 inventory, Phase 2 customer/addresses/cart, decision gates 3.0, dan
+sandbox access untuk 3.5. Shipping quote harus nyata atau proses manual yang
+disetujui; jangan pura-pura menghitung ongkir.
 
 ### Expected output
 
-Sandbox checkout end-to-end dengan order/payment/inventory konsisten, webhook
-aman dan jalur operasional untuk mismatch.
+3.1–3.4: checkout account-only dengan order, reservation, status, pembatalan, dan
+expiry yang konsisten tanpa payment gateway. 3.5: sandbox payment end-to-end
+setelah provider disetujui.
 
 ### Acceptance criteria
 
 - Retry checkout dengan key/payload sama mengembalikan order sama; payload beda
   memakai key sama ditolak.
-- Client tidak dapat mengubah harga, discount, shipping amount, currency atau
+- Client tidak dapat mengubah harga, discount, shipping amount, currency, atau
   total.
-- Parallel last-unit purchases tidak oversell.
-- Signature invalid tidak mengubah transaksi; duplicate valid webhook tidak
-  menggandakan capture; retry/out-of-order/late/mismatch masuk state benar.
-- Payment success hanya terkonfirmasi dari server-verifiable event/reconciliation.
+- Parallel last-unit purchases tidak oversell dan tidak menghasilkan stok negatif.
+- Ownership order/alamat/cart ditegakkan di server.
 - Reservation release/capture tepat satu kali dan ledger cocok dengan counters.
-- Sandbox payment failure/expiry dan provider outage dapat dipulihkan.
+- Order yang belum dibayar dapat dibatalkan/expired tanpa double release.
+- Payment success hanya terkonfirmasi dari server-verifiable event/reconciliation
+  (3.5).
+- Guest checkout dan pemilihan provider tanpa persetujuan tetap di luar scope.
 
 ### Testing requirements
 
-Unit money/status/provider mapping; checkout feature/security tests; MySQL
-concurrency test; webhook signature/duplicate/replay/out-of-order/amount mismatch;
-queue retries/failed jobs; sandbox scenarios dan reconciliation.
+Unit money/status/number generator; checkout feature dan security tests; MySQL
+concurrency test untuk last unit dan idempotency; ownership/authorization tests;
+expiry/cancellation idempotency; untuk 3.5: webhook signature/duplicate/replay/
+out-of-order/amount mismatch, queue retries/failed jobs, dan reconciliation.
 
 ## Phase 4 — Shipping Integration & Order Fulfillment
 

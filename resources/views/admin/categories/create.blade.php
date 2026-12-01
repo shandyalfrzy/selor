@@ -2,7 +2,7 @@
 
 @section('title', 'Add category — SÉLOR Admin')
 @section('heading', 'Add category')
-@section('description', 'Create a collection for your product catalogue.')
+@section('description', 'Create a collection for your product catalog.')
 
 @section('content')
     @include('admin.categories._form', [

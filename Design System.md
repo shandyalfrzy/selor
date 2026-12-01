@@ -3,297 +3,535 @@
 | Atribut | Standar |
 |---|---|
 | Brand | SÉLOR — Defined by Simplicity. |
-| Arah visual | Quiet Luxury × Korean Minimalism × Modern Editorial |
-| Pengalaman | Premium editorial dengan shopping experience praktis dan jelas |
-| Implementasi | Laravel Blade, Tailwind CSS, Alpine.js, Vite, Lucide Icons |
+| Arah visual | Modern minimalism × contemporary editorial |
+| Pengalaman | Premium, tenang, dan efisien; transaksi jelas di semua viewport |
+| Implementasi | Laravel Blade, Tailwind CSS 4, vanilla JavaScript, Vite |
 | Acuan produk | [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) dan [PRD.md](./PRD.md) |
+| Revisi | 2026-12 — UI refinement sebelum Phase 3 |
+
+> **Catatan konsistensi.** Revisi ini mempertajam *ekspresi visual* dari
+> MASTER_BLUEPRINT §1–2 tanpa mengubah positioning bisnis, arsitektur, atau
+> keputusan produk. Istilah “Quiet Luxury” pada blueprint diperlakukan sebagai
+> deskripsi positioning internal, bukan copywriting UI. Jika dokumen ini dan
+> MASTER_BLUEPRINT berbeda, MASTER_BLUEPRINT tetap menjadi sumber kebenaran dan
+> perbedaan tersebut harus diselesaikan sebelum implementasi.
 
 ## 1. Tujuan dan prinsip
 
-SÉLOR harus terasa seperti brand fashion independen: terkurasi, tenang, dan
-editorial; bukan marketplace ramai atau admin template generik. Foto dan
-tipografi membangun suasana, sedangkan harga, varian, stok, ongkir, feedback,
-dan CTA harus selalu mudah ditemukan.
+SÉLOR adalah brand fashion unisex kontemporer dengan pengalaman belanja yang
+terkurasi dan mudah dipakai. Foto produk dan tipografi membangun suasana;
+harga, varian, stok, ongkir, status, dan langkah berikutnya tidak boleh
+disembunyikan oleh estetika.
 
-1. **Intentional simplicity:** setiap elemen punya fungsi.
-2. **Editorial hierarchy:** komposisi asimetris terukur, whitespace, dan foto
-   memimpin; jangan membungkus semua konten dalam card.
-3. **Commerce clarity:** harga, ukuran, warna, stok, total, status, dan langkah
-   berikutnya tidak disembunyikan oleh estetika.
-4. **Trust through detail:** label jelas, biaya ditampilkan sebelum konfirmasi,
+1. **Intentional simplicity:** setiap elemen punya fungsi; ornamen tanpa fungsi
+   dihapus, bukan diganti ornamen lain.
+2. **Commerce clarity:** harga, ukuran, warna, stok, total, status, dan CTA
+   selalu mudah ditemukan dan dipindai.
+3. **Trust through detail:** label jelas, biaya muncul sebelum konfirmasi,
    feedback menjelaskan hasil, tidak ada klaim atau social proof fiktif.
-5. **Accessible by default:** semantic HTML, keyboard, kontras, zoom, touch,
-   dan reduced motion diperhatikan.
-6. **Responsive, not shrunken:** susun ulang prioritas konten untuk mobile.
-
-### Larangan visual
-
-- Hindari excessive rounded corners, card berbayang tebal, gradient dekoratif,
-  glassmorphism, neon, glow, dan animasi yang tidak memiliki fungsi.
-- Jangan gunakan emoji sebagai ikon.
-- Jangan gunakan rating, jumlah terjual, scarcity copy, badge “sale”, atau
-  klaim sustainability/material tanpa data terverifikasi.
-- Jangan mengorbankan keterbacaan/kontras demi tipografi tipis atau warna pucat.
+4. **Accessible by default:** semantic HTML, keyboard, kontras, zoom, touch, dan
+   reduced motion diperhatikan.
+5. **Responsive, not shrunken:** susun ulang prioritas konten untuk mobile.
+6. **Modern restraint:** permukaan netral, tipografi sans-serif, dan gerak
+   minimal; bukan template editorial dekoratif.
 
 ## 2. Identitas brand
 
 - Ejaan yang tampil kepada pengguna: **SÉLOR** (aksen É selalu dijaga).
-- Tagline: **Defined by Simplicity.** Dipakai secara selektif, bukan diulang di
-  setiap section.
+- Tagline: **Defined by Simplicity.** Dipakai selektif, bukan diulang di setiap
+  section.
 - Brand voice: tenang, lugas, percaya diri, tidak agresif.
-- Gunakan logo resmi dari asset project bila tersedia; jaga rasio, clear space,
-  dan kontras. Jangan menggambar ulang logo atau memodifikasi wordmark.
-- Alt text logo singkat: “SÉLOR”. Untuk foto produk, jelaskan item/warna/pose
-  yang terlihat; jangan memasukkan keyword stuffing.
+- Gunakan logo resmi dari asset project; jaga rasio, clear space, dan kontras.
+  Jangan menggambar ulang atau memodifikasi wordmark.
+- Alt text logo: “SÉLOR”. Untuk foto produk, jelaskan item/warna/pose yang
+  terlihat; jangan melakukan keyword stuffing.
 
-## 3. Design tokens
+### 2.1 Aturan copywriting
 
-### 3.1 Warna
+- Tulis kalimat lengkap dan spesifik. Hindari kalimat dua kata yang dipakai
+  sebagai gimmick, misalnya “Less, with intention.” atau “Considered forms.
+  Everyday ease.”
+- Jangan memakai kata **“quiet”** atau **“real”** pada copy UI.
+- Jangan mengarang statistik, rating, jumlah pelanggan, jumlah stok, atau klaim
+  material/sustainability.
+- Jangan memakai micro-label all-caps di atas headline. Bila konteks memang
+  membutuhkan label, gunakan satu label sentence-case 13px, atau hilangkan sama
+  sekali.
+- Bahasa utama seluruh UI website adalah English, including public, customer,
+  authentication, cart, and admin interfaces, validation messages, empty states,
+  and notifications. Use natural, concise, professional copy.
+- Preserve brand names, product names, and user-generated product content in
+  their original language; do not translate them unnecessarily. Set the
+  document language to English for English UI.
+
+## 3. Typography System
+
+### 3.1 Keluarga font
+
+| Peran | Typeface | Catatan |
+|---|---|---|
+| Seluruh UI | `system-ui`, `-apple-system`, `"Segoe UI"`, `Roboto`, `Arial`, sans-serif | Satu keluarga sans-serif untuk heading, body, navigasi, label, harga, dan tabel |
+
+- **Tidak ada serif editorial** (Cormorant Garamond, Instrument Serif, Playfair,
+  Didot, Garamond, dan sejenisnya) di UI.
+- **Tidak ada italic dekoratif** pada heading atau kata di dalam headline.
+- Audit asset tidak menemukan file font lokal. Layout storefront dan admin saat
+  ini memuat Cormorant Garamond dan DM Sans dari Google Fonts; gunakan system
+  sans-serif stack agar UI tidak bergantung pada request eksternal. Jika pemilik
+  brand menghendaki DM Sans, self-host file font berlisensi setelah persetujuan;
+  jangan menambah package font hanya untuk perubahan visual ini.
+- Fallback sistem wajib tersedia dan tidak boleh mengubah layout secara drastis.
+- Batasi tiga weight per layar: 400 untuk body, 500 untuk kontrol/navigasi, dan
+  600 untuk heading serta penekanan penting.
+
+### 3.2 Skala tipe
+
+| Token | Desktop | Mobile | Weight | Line-height | Tracking | Penggunaan |
+|---|---:|---:|---:|---:|---:|---|
+| `display-hero` | 56–72px | 36–44px | 600 | 1.02 | -0.03em | Hero homepage saja |
+| `display-page` | 36–40px | 30–32px | 600 | 1.10 | -0.02em | H1 halaman |
+| `heading-section` | 28–32px | 24–26px | 600 | 1.20 | -0.015em | H2 section |
+| `heading-sub` | 20–22px | 18–20px | 600 | 1.30 | -0.01em | H3, judul card besar |
+| `body` | 16px | 15–16px | 400 | 1.60 | 0 | Paragraf |
+| `body-sm` | 14px | 14px | 400 | 1.55 | 0 | Supporting text |
+| `label` | 13px | 13px | 500 | 1.40 | 0.01em | Label form, metadata penting |
+| `nav` | 12px | 12px | 500 | 1.40 | 0.01em | Navigasi; jangan dikecilkan di bawah batas keterbacaan |
+| `price` | 16px | 15px | 600 | 1.30 | 0 | Harga, `font-variant-numeric: tabular-nums` |
+| `caption` | 12px | 12px | 400/500 | 1.45 | 0.01em | Metadata minimum, bukan teks kritis |
+| `button` | 13px | 13px | 500 | 1.20 | 0.01em | Label tombol, sentence case |
+
+Aturan:
+
+- Hero tidak boleh melebihi 72px desktop dan 44px mobile. H1 halaman 36–40px.
+- Navigasi dan label **tidak uppercase** dan tidak memakai tracking lebar.
+  Navigasi ditargetkan 12px; prioritaskan jarak dan alignment daripada ukuran
+  lebih kecil.
+- Harga selalu memakai format Rupiah konsisten: `Rp 1.250.000`.
+- Jangan memakai teks di bawah 12px untuk informasi yang dibutuhkan transaksi.
+- Panjang baris body dibatasi sekitar 60–72 karakter.
+- Angka stok, total, dan quantity memakai `tabular-nums` agar tidak bergeser.
+
+### 3.3 Peta migrasi tipografi lama
+
+| Lama | Baru |
+|---|---|
+| `--font-display: Cormorant Garamond` | maps to the system sans-serif stack; no remote or serif font is loaded |
+| `.display-heading` (legacy serif styling) | retained for compatibility; renders system sans-serif |
+| `.eyebrow` (11px, uppercase, 0.2em) | dihapus; ganti `.section-label` 13px sentence-case bila perlu |
+| Heading `italic` di hero | dihapus |
+| `font-display` in existing templates | uses the same system sans-serif stack |
+
+## 4. Color System
+
+### 4.1 Token warna
 
 | Token | Hex | Penggunaan |
 |---|---|---|
-| `ivory` | `#F5F3EE` | Background storefront utama |
-| `white` | `#FFFFFF` | Surface form/area baca |
-| `beige` | `#DED8CD` | Section sekunder, image field |
-| `stone` | `#AAA69D` | Metadata/dekorasi tipis; bukan body text kecil tanpa cek kontras |
-| `charcoal` | `#292A27` | Teks utama, primary CTA |
-| `olive` | `#55594B` | Accent brand terukur |
-| `border` | `#D8D4CC` | Divider/border |
-| `muted` | `#77766F` | Teks sekunder; cek kontras pada ivory |
-| `success` | `#536B55` | Status berhasil |
-| `warning` | `#8A642D` | Status/peringatan |
-| `danger` | `#A4493F` | Error/destructive state |
-| `info` | `#4E6673` | Informasi status |
+| `--color-bg` | `#FFFFFF` | Background utama storefront dan admin |
+| `--color-surface` | `#F6F6F5` | Section sekunder, area ringan, hover netral |
+| `--color-surface-strong` | `#EFEFED` | Image field, table header, disabled surface |
+| `--color-text` | `#1A1B1D` | Teks utama, primary CTA |
+| `--color-text-secondary` | `#5C5F63` | Teks sekunder |
+| `--color-muted` | `#6F7276` | Metadata; cek kontras pada surface |
+| `--color-border` | `#E3E3E1` | Divider dan border struktural |
+| `--color-border-strong` | `#C9C9C6` | Border kontrol aktif/kuat |
+| `--color-accent` | `#4A4F45` | Aksen brand olive, dipakai terukur |
+| `--color-accent-hover` | `#3C4038` | Hover aksen |
+| `--color-success` | `#2E6B4F` | Status berhasil |
+| `--color-warning` | `#8A5A18` | Status peringatan |
+| `--color-danger` | `#B3261E` | Error/destructive |
+| `--color-info` | `#355C7D` | Informasi status |
+| `--color-focus` | `#1A1B1D` | Focus ring |
 
-Gunakan warna status bersama teks/ikon, bukan warna saja. Pastikan contrast
-ratio minimal WCAG AA: 4.5:1 untuk teks normal, 3:1 untuk teks besar dan elemen
-grafis penting. Bila muted token tidak lolos pada kombinasi aktual, gelapkan
-warna teks; jangan menurunkan keterbacaan.
+### 4.2 Aturan warna
 
-### 3.2 Typography
+- **Cream/ivory/beige tidak dipakai sebagai background dominan.** Token lama
+  `ivory #F5F3EE`, `beige #DED8CD`, dan `stone #AAA69D` dihentikan sebagai
+  permukaan UI. Warna hangat hanya boleh muncul di dalam foto.
+- Compatibility utilities named `ivory`, `beige`, `stone`, `charcoal`, and
+  `olive` remain temporarily in existing templates, but map to the approved
+  white, neutral-gray, text, and olive values in `resources/css/app.css`.
+  Their names do not render cream or beige surfaces.
+- Permukaan netral memakai putih dan abu-abu netral (`surface`, `surface-strong`).
+- Aksen olive tetap menjadi identitas, tetapi tidak menjadi warna background
+  section besar dan tidak dipakai untuk teks kecil di atas putih tanpa cek
+  kontras.
+- Status tidak boleh disampaikan lewat warna saja; sertakan teks/ikon.
+- Kontras minimum WCAG 2.2 AA: 4.5:1 untuk teks normal, 3:1 untuk teks besar dan
+  elemen grafis penting.
+- Jangan memakai gradient dekoratif, glassmorphism, neon, glow, atau bayangan
+  tebal.
 
-| Peran | Typeface | Penggunaan |
-|---|---|---|
-| Editorial display | Cormorant Garamond, Georgia, serif | Hero, brand story, heading editorial |
-| UI/body | DM Sans, Arial, sans-serif | Body, navigasi, form, harga, tabel, status |
+### 4.3 Peta migrasi warna lama
 
-Gunakan font lokal/berlisensi atau fallback system. Sumber font dan lisensi
-final TBD; hindari ketergantungan render-blocking pada third-party font.
+| Lama | Baru |
+|---|---|
+| `bg-ivory` / body `#F5F3EE` | `bg-bg` / `#FFFFFF` |
+| `bg-beige` pada section | `bg-surface` / `#F6F6F5` |
+| `bg-beige` pada image field | `bg-surface-strong` / `#EFEFED` |
+| `charcoal #292A27` | `text #1A1B1D` |
+| `muted #77766F` | `muted #6F7276` |
+| `border #D8D4CC` | `border #E3E3E1` |
 
-| Token | Desktop | Mobile | Kegunaan |
-|---|---:|---:|---|
-| Display XL | 72px | clamp(42px, 12vw, 56px) | Hero |
-| Display L | 56px | 38px | Editorial statement |
-| H1 | 40px | 32px | Page title |
-| H2 | 30px | 26px | Section |
-| H3 | 22px | 20px | Subsection |
-| Lead | 18px | 17px | Intro |
-| Body | 16px | 15px | Default |
-| Small | 14px | 14px | Supporting |
-| Caption | 12px | 12px | Metadata, minimum non-critical |
+## 5. Spacing & Layout System
 
-Body line-height 1.5–1.7. Hindari uppercase pada paragraf. Batasi lebar teks
-panjang agar mudah dibaca. Harga dan jumlah menggunakan angka yang mudah
-dipindai; gunakan format Rupiah konsisten.
+### 5.1 Skala spacing
 
-### 3.3 Spacing, radius, border, motion
+Berbasis 4px: `1=4`, `2=8`, `3=12`, `4=16`, `5=20`, `6=24`, `8=32`, `10=40`,
+`12=48`, `16=64`, `20=80`, `24=96`.
 
-Skala spacing berbasis 4px: `1=4`, `2=8`, `3=12`, `4=16`, `5=20`, `6=24`,
-`8=32`, `10=40`, `12=48`, `16=64`, `20=80`, `24=96`.
+| Area | Mobile | Tablet | Desktop |
+|---|---:|---:|---:|
+| Container max-width | 100% | 100% | 1280px |
+| Gutter | 20px | 32px | 48px |
+| Section padding vertikal | 48–56px | 64px | 72–96px |
+| Grid gap katalog | 16px | 24px | 24–32px |
+| Card padding | 16–20px | 20–24px | 24px |
+| Form field gap | 16–20px | 20px | 20px |
+| Heading → body | 12px | 12–16px | 12–16px |
+| Body → CTA | 20–24px | 24px | 24px |
+| Header height | 56px | 60px | 64px |
+| Admin content padding | 20px | 24px | 32px |
 
-- Container: `width: min(100% - 2 * gutter, 1440px)`, centered.
-- Gutter: mobile 18–22px, tablet 28–32px, desktop 32–64px.
-- Section padding: desktop 88–112px; mobile 56–72px.
-- Radius: default 2–4px; image dan layout umumnya square corner.
-- Border: 1px neutral untuk struktur; jangan memberi border pada semua elemen.
-- Shadow: none by default; hanya overlay/modal dengan elevation halus.
-- Motion: transisi warna/opacity pendek 160–240ms. Hormati
-  `prefers-reduced-motion`; jangan menghalangi interaksi.
+### 5.2 Aturan layout
 
-### 3.4 Grid dan breakpoint
+- Vertical rhythm harus konsisten; jangan memakai whitespace berlebihan untuk
+  meniru layout editorial.
+- Section homepage tidak perlu selalu memakai tinggi penuh atau padding >96px.
+- Container storefront maksimum 1280px; teks panjang maksimum 65–72ch.
+- Gunakan `minmax(0, 1fr)` dan `min-width: 0` untuk mencegah overflow.
+- Grid katalog: 2 kolom mobile, 3 kolom `lg`, 4 kolom `xl` hanya bila lebar
+  memadai.
+- Admin: sidebar 240px desktop, content max-width 1440px, tabel memakai overflow
+  lokal yang diberi label.
+- Sticky header tidak boleh menutupi anchor atau focus ring.
+- Prioritaskan alur transaksi: judul → harga/stok → pilihan → CTA → informasi
+  pendukung.
 
-Mobile-first; Tailwind breakpoints default yang digunakan konsisten:
+## 6. Button System
 
-| Breakpoint | Lebar | Panduan |
-|---|---:|---|
-| default | <640px | Satu kolom form, menu mobile, katalog 2 kolom bila foto terbaca |
-| `sm` | ≥640px | Mobile landscape/small tablet, katalog 2 kolom |
-| `md` | ≥768px | Tablet, layout editorial mulai berpasangan |
-| `lg` | ≥1024px | Desktop navigation, katalog 3 kolom, admin sidebar |
-| `xl` | ≥1280px | 3–4 kolom katalog, max-width tetap |
-| `2xl` | ≥1536px | Tambah whitespace, jangan lebarkan baris teks |
+### 6.1 Ukuran
 
-Jangan membuat grid kaku yang menyebabkan horizontal overflow. Gunakan
-`minmax(0, 1fr)`, `min-width: 0`, `aspect-ratio`, dan responsive image sizing.
+| Size | Height | Padding X | Font | Penggunaan |
+|---|---:|---:|---|---|
+| `sm` | 36px | 12–14px | 12–13px | Aksi tabel/inline |
+| `md` | 44px | 16–20px | 13px | Default |
+| `lg` | 48px | 20–24px | 13–14px | CTA utama hero/checkout |
 
-## 4. Komponen
+Target sentuh minimum 44×44px pada mobile.
 
-### 4.1 Buttons dan links
+### 6.2 Varian
 
-- **Primary:** charcoal dengan teks ivory/white; tinggi target 44–48px.
-- **Secondary:** transparan/white dengan border charcoal; hover beige.
-- **Tertiary/text:** link teks dengan underline/arrow atau perubahan warna.
-- **Destructive:** danger hanya untuk aksi hapus/cancel yang destruktif.
-- Disabled state harus jelas dan tidak sekadar terlihat seperti loading.
-- Satu aksi primary per konteks; label memakai kata kerja spesifik.
-- Focus ring keyboard terlihat, tidak tertutup sticky header/overlay.
-- Icon-only button memerlukan accessible name dan target interaksi yang cukup.
+| Varian | Background | Border | Teks | Hover | Active |
+|---|---|---|---|---|---|
+| Primary | `text #1A1B1D` | sama | putih | `accent-hover` | lebih gelap, tanpa shadow |
+| Secondary | transparan/putih | `border-strong` | `text` | `surface` | `surface-strong` |
+| Tertiary | transparan | none | `text`/underline | underline/aksen | tetap |
+| Destructive | transparan/putih | `danger` | `danger` | `danger/8%` | `danger/12%` |
+| Icon | transparan | none | `text` | `surface` | `surface-strong` |
 
-### 4.2 Input dan form
+Aturan:
+
+- Label sentence case, 13px, weight 500; **tidak uppercase** dan tanpa tracking
+  lebar.
+- Satu aksi primary per konteks. Gunakan kata kerja spesifik: “Tambah ke cart”,
+  “Lanjut ke checkout”, “Simpan alamat”.
+- Tanpa panah dekoratif di dalam tombol. Ikon hanya bila menambah makna.
+- Hover halus: perubahan background/warna 160ms; optional `translateY(-1px)`
+  hanya untuk primary, dan kembali ke posisi semula saat active.
+- `focus-visible`: outline 2px `--color-focus`, offset 2–3px, tidak tertutup
+  sticky header.
+- `disabled`: opacity 0.45–0.5, `cursor: not-allowed`, tanpa hover/transform.
+- `loading`: pertahankan lebar, tampilkan teks status atau spinner kecil; jangan
+  mengandalkan animasi saja.
+- Mobile: tombol form utama boleh full-width; hindari dua tombol primary
+  bersebelahan pada layar sempit.
+
+## 7. Interaction & Motion
+
+- Durasi transisi warna/opacity 160–200ms, easing `ease-out`.
+- Transformasi maksimum 1–2px; tidak ada animasi bounce, parallax, atau gerak
+  dekoratif.
+- **Tidak ada section fade-in on scroll**, scroll-triggered reveal, atau
+  IntersectionObserver dekoratif.
+- **Tidak ada pulsing dot** atau indikator berdenyut. Loading memakai teks
+  status, spinner statis yang berputar fungsional, atau skeleton netral.
+- Hover tidak boleh menjadi satu-satunya cara mengakses informasi penting.
+- Hormati `prefers-reduced-motion: reduce`; matikan transform/scroll behavior.
+- Perubahan state harus punya feedback teks (success/error), bukan warna saja.
+
+## 8. Component Guidelines
+
+### 8.1 Header dan navigasi
+
+- Logo resmi, navigasi utama, entry Cart/Account/Sign in, dan CTA “Belanja”.
+- Tinggi header 56–64px; font navigasi 12px sentence case, tracking 0.01em.
+- Mobile memakai disclosure menu dengan `aria-expanded` dan `aria-controls`.
+- Sticky header opsional; jangan menutupi anchor atau focus ring.
+- Jangan memakai micro-label uppercase di header.
+
+### 8.2 Section header
+
+- Gunakan H2 sans-serif 28–32px dan satu paragraf pendukung bila perlu.
+- Jika butuh label konteks, gunakan `.section-label` 13px sentence case, maksimal
+  satu per section; jangan mengulang label di setiap blok.
+- Hilangkan eyebrow all-caps, nomor section dekoratif, dan kalimat dua kata.
+
+### 8.3 Product card
+
+- Image-first, rasio 3:4, background image field netral.
+- Nama, kategori ringkas, harga, dan availability.
+- Maksimal satu badge status fungsional (misalnya “Selected”); jangan menumpuk
+  badge dekoratif.
+- Seluruh card dapat diklik; hover hanya menambah affordance halus.
+- Jangan menampilkan rating, jumlah terjual, atau scarcity palsu.
+
+### 8.4 Product detail
+
+- Galeri, judul, harga/price range, deskripsi, pilihan ukuran/warna, quantity,
+  availability, dan CTA Add to cart.
+- Varian tidak aktif, legacy/unallocated, atau stok 0 tidak boleh dipilih.
+- Tampilkan status stok secara faktual; jangan mengarang angka.
+- Informasi ongkir/checkout hanya jika sudah menjadi kebijakan yang disetujui.
+
+### 8.5 Cart dan checkout
+
+- Baris terpisah: item, varian, quantity, harga unit, subtotal, ongkir, diskon,
+  pajak (jika ada), total.
+- Tandai perubahan harga/stok dan minta review sebelum checkout.
+- Summary sticky di desktop; disclosure accessible di mobile.
+- CTA checkout hanya untuk customer login dan cart valid.
+- Cart bukan reservasi stok; jelaskan bahwa stok dikonfirmasi saat checkout.
+- Jangan menampilkan ongkir final sebelum quote/policy tersedia.
+
+### 8.6 Form
 
 - Label visible dan terhubung via `for`/id; placeholder bukan label.
-- Input/select/textarea tinggi target 44–48px; border 1px, radius kecil.
-- Required, helper text, character limit, format file dan mata uang dinyatakan
-  sebelum pengguna mengirim.
-- Error dekat field, dirujuk dengan `aria-describedby`, dan dirangkum untuk
-  screen reader jika form panjang.
-- Focus, invalid, disabled, read-only, submitting states jelas.
-- Password reveal memiliki label accessible; jangan menyimpan nilai sensitif di
+- Input/select/textarea tinggi 44–48px, border 1px, radius 2–4px.
+- Error dekat field, dirujuk `aria-describedby`; ringkasan error untuk form
+  panjang.
+- State focus, invalid, disabled, read-only, submitting jelas.
+- Password reveal memiliki accessible name; jangan menyimpan data sensitif di
   local storage.
-- Alamat/checkout disusun dalam langkah yang logis, dengan total order terlihat.
+- Alamat/checkout disusun logis dengan total terlihat.
 
-### 4.3 Product card dan product detail
+### 8.7 Table dan list admin
 
-**Card:** image-first, rasio default 3:4, nama, kategori/varian ringkas, harga,
-dan availability bila perlu. Jangan menampilkan terlalu banyak badge. Gambar
-harus relevan dan konsisten; jika tidak ada gunakan placeholder lokal yang
-disetujui. Seluruh card/link memiliki affordance nyata.
-
-**Detail:** galeri dengan navigasi keyboard, judul, harga/price range, deskripsi,
-pilihan ukuran/warna yang dilabeli, size guide hanya bila tersedia, kuantitas,
-stok/availability dan tombol Add to cart. Variasi unavailable tidak boleh dapat
-dipilih; jangan menyampaikan stok numerik palsu.
-
-### 4.4 Cart dan checkout summary
-
-- Item, varian, kuantitas, harga unit, subtotal, ongkir, discount, tax (jika
-  berlaku), dan total ditampilkan sebagai baris terpisah.
-- Total final dan action utama mudah ditemukan; pada mobile summary dapat
-  menggunakan disclosure yang accessible.
-- Tampilkan state perubahan harga/stok dan minta konfirmasi ulang.
-- Loading/disabled state mencegah double-submit tetapi tidak menggantikan
-  idempotency di server.
-- Jangan menyembunyikan biaya sampai sesudah customer membayar.
-
-### 4.5 Tables dan lists
-
-- Tabel admin memakai header kolom yang jelas, row separator tipis, sort/filter
-  yang terlihat, pagination, dan aksi kontekstual.
-- Pada mobile gunakan overflow lokal yang diberi label atau list layout; jangan
-  membuat seluruh halaman scroll horizontal.
+- Header kolom jelas, row separator tipis, sort/filter terlihat, pagination, dan
+  aksi kontekstual.
+- Header tabel 12px weight 500 sentence case; tidak uppercase.
+- Mobile memakai overflow lokal berlabel atau layout list; jangan membuat seluruh
+  halaman scroll horizontal.
 - Bulk action memerlukan permission, konfirmasi, dan ringkasan dampak.
 
-### 4.6 Modal, drawer, dropdown
-
-Gunakan hanya bila tepat. Modal memiliki title, close/action button, fokus
-terperangkap dengan benar, ESC bila aman, dan fokus kembali ke pemicu. Drawer
-mobile tidak boleh menjebak scroll atau menghalangi konten tanpa alasan.
-Konfirmasi destructive menjelaskan apa yang akan dihapus/dibatalkan.
-
-### 4.7 Badge, alert, toast, empty/loading states
+### 8.8 Badge, alert, empty state
 
 - Badge merepresentasikan status domain aktual; label order/payment/shipment
-  tidak disatukan.
-- Feedback menyediakan teks; success, warning, error, info dibedakan oleh
-  ikon/label dan warna.
-- Toast tidak menjadi satu-satunya cara menyampaikan kegagalan penting.
-- Empty states menyebut penyebab/aksi berikutnya; skeleton hanya saat benar-benar
-  menunggu data dan tidak menyerupai konten palsu.
+  terpisah.
+- Status badge fungsional boleh memakai border/background netral dan teks status;
+  bukan pill dekoratif di atas headline.
+- Alert memakai border penuh 1px + ikon/teks; tidak memakai colored left border
+  dekoratif.
+- Empty state menyebut penyebab dan aksi berikutnya.
+- Toast bukan satu-satunya cara menyampaikan kegagalan penting.
 
-### 4.8 Ikon
+### 8.9 Ikon
 
-Gunakan Lucide Icons untuk ikon UI dengan ukuran/stroke konsisten. Ikon
-dekoratif `aria-hidden="true"`; ikon tanpa teks memiliki nama accessible.
-Jangan memakai emoji atau mencampur berbagai icon set.
+- Use a small inline SVG only when an icon clarifies a functional action; do not
+  add an icon package for decoration.
+- Ikon dekoratif `aria-hidden="true"`; ikon tanpa teks memiliki accessible name.
+- Jangan memakai emoji atau mencampur icon set.
+- Ikon navigasi (chevron menu, breadcrumb, pagination, carousel) tetap boleh
+  karena fungsional.
 
-## 5. Storefront
+### 8.10 Gambar
 
-1. **Header:** logo, Home/Collections/About/Contact, search/cart/account entry
-   sesuai fase fitur. Sticky header bersifat opsional dan tidak menutupi anchor.
-2. **Hero:** editorial photo, tagline, deskripsi singkat, satu CTA utama. Hindari
-   overlay berat dan copy panjang.
-3. **Collections:** kategori dari database; jangan menampilkan kategori kosong/
-   tidak aktif tanpa aturan konten yang disetujui.
-4. **Catalog:** filter/search, jumlah hasil, sort yang jelas, product grid,
-   pagination/load more yang accessible, out-of-stock/empty state.
-5. **Product detail:** pilihan variant, price, size/color, stock clarity, add to
-   cart, shipping hint yang tidak mengarang.
-6. **Cart/checkout:** flow praktis, login/account jelas, alamat dan ongkir
-   diverifikasi sebelum membuat order; ringkasan total persisten.
+- Rasio produk 3:4; object-fit cover; `width`/`height` eksplisit.
+- Placeholder lokal netral, bukan beige/cream.
+- `loading="lazy"` untuk gambar non-hero; `fetchpriority="high"` untuk hero.
+- Alt text informatif; gambar dekoratif alt kosong.
+
+### 8.11 Status order Phase 3
+
+Gunakan badge terpisah untuk order, payment, dan shipment. Jangan menyimpulkan
+satu status dari status lain.
+
+| Domain | Nilai tampilan |
+|---|---|
+| Order | `Menunggu pembayaran`, `Dikonfirmasi`, `Diproses`, `Dikirim`, `Selesai`, `Dibatalkan`, `Kedaluwarsa`, `Perlu peninjauan` |
+| Payment | `Menunggu`, `Dibayar`, `Gagal`, `Kedaluwarsa`, `Dibatalkan`, `Menunggu refund`, `Refund selesai`, `Refund sebagian` |
+| Shipment | `Menunggu`, `Siap`, `Dalam perjalanan`, `Terkirim`, `Gagal`, `Dikembalikan`, `Dibatalkan` |
+
+## 9. Forbidden UI Patterns
+
+Daftar ini mengikat seluruh Blade, CSS, dan komponen frontend. Pengecualian hanya
+untuk elemen fungsional yang memang membutuhkan bentuk serupa.
+
+1. **Panah dekoratif pada setiap tombol.** Jangan menambahkan arrow SVG ke CTA,
+   category card, atau tombol. Boleh: chevron menu, breadcrumb separator,
+   pagination, dan kontrol carousel/gallery.
+2. **Titik kecil di antara kata sebagai dekorasi.** Jangan memakai `·` sebagai
+   ornamen. Untuk metadata, gunakan koma, spasi, atau baris terpisah. Boleh:
+   pemisah breadcrumb `/` yang fungsional.
+3. **Eyebrow all-caps berukuran sangat kecil.** Hapus `.eyebrow`. Boleh: label
+   status fungsional dan header tabel sentence case.
+4. **Background cream.** Jangan memakai `#F5F3EE`, `#DED8CD`, atau permukaan
+   hangat sebagai background dominan. Boleh: warna hangat di dalam foto.
+5. **Kata “quiet” pada copywriting UI.** Hapus dari headline, paragraf, caption,
+   dan meta description.
+6. **Section bernomor dekoratif.** Jangan menampilkan `01`, `02`, `03` sebagai
+   ornamen kategori/section. Boleh: pagination, step indicator checkout, nomor
+   order, dan nomor baris tabel.
+7. **Pulsing dot.** Jangan memakai indikator berdenyut. Boleh: spinner loading
+   fungsional dan status teks.
+8. **Instrument Serif atau serif editorial dekoratif.** Tidak ada serif di UI.
+   Boleh: tidak ada pengecualian untuk heading.
+9. **Colored left border dekoratif.** Jangan memakai border kiri berwarna sebagai
+   aksen. Boleh: border penuh 1px pada alert/status dan border struktural netral.
+10. **Pill di atas headline.** Jangan memakai badge berbentuk pill di atas judul.
+    Boleh: status badge fungsional di card/tabel.
+11. **Kata “real” pada copywriting UI.** Hapus dari seluruh copy.
+12. **Statistik atau angka fiktif.** Semua angka harus berasal dari database atau
+    kebijakan yang disetujui.
+13. **Kalimat dua kata sebagai gimmick.** Hindari pola “Kata. Kata.” yang sengaja
+    dipakai sebagai copy dekoratif. Tagline brand tetap pengecualian.
+14. **Section fade on scroll.** Tidak ada reveal/fade saat scroll. Boleh:
+    transisi hover/focus biasa dan reduced-motion fallback.
+
+Pelanggaran harus diperbaiki pada perubahan UI berikutnya, bukan ditambal dengan
+ornamen pengganti.
+
+## 10. Storefront
+
+1. **Header:** logo, Home/Collections/About/Contact, Cart/Account/Sign in, CTA
+   belanja. Font 13px, tinggi 56–64px.
+2. **Hero:** satu foto utama, headline sans-serif maksimum 72px, satu paragraf
+   pendek, satu CTA. Tanpa eyebrow, nomor, panah, atau caption dekoratif.
+3. **Collections:** kategori dari database; jangan tampilkan kategori kosong atau
+   tidak aktif tanpa aturan konten.
+4. **Catalog:** search/filter/sort, jumlah hasil, grid, pagination accessible,
+   empty/out-of-stock state.
+5. **Product detail:** varian, harga, stok, CTA, informasi pendukung faktual.
+6. **Cart/checkout:** alur praktis, login/account jelas, alamat dan ongkir
+   diverifikasi sebelum order; ringkasan total persisten.
 7. **About/contact/footer:** brand story singkat, data bisnis hanya yang telah
-   dikonfirmasi; legal/help link ditampilkan saat tersedia.
+   dikonfirmasi; link legal/help saat tersedia.
 
 Storefront boleh memakai komposisi editorial, tetapi CTA pembelian tidak boleh
 disembunyikan atau memerlukan hover-only interaction.
 
-## 6. Admin dashboard
+## 11. Admin dashboard
 
 Prioritas admin adalah keterbacaan dan efisiensi; tetap satu keluarga brand.
 
-- Desktop: sidebar neutral dan content area yang lapang; mobile: navigation
-  drawer/top navigation.
-- Dashboard berisi angka dari database yang memiliki definisi jelas; charts
-  Chart.js hanya jika diperlukan, accessible summary wajib tetap tersedia.
-- Produk: thumbnail konsisten, nama/SKU/kategori/status/harga/stok, search/filter
-  dan pagination.
+- Desktop: sidebar netral 240px dan content area lapang; mobile: drawer/top
+  navigation.
+- Dashboard menampilkan angka dari database dengan definisi jelas; grafik hanya
+  jika diperlukan, dengan ringkasan teks alternatif.
+- Produk: thumbnail konsisten, nama/SKU/kategori/status/harga/stok,
+  search/filter/pagination.
 - Orders: nomor order, customer identifier yang diperlukan, waktu, total, dan
   status terpisah per domain.
-- Forms terbagi berdasarkan informasi produk, varian, gambar, inventory, dan
+- Form terbagi berdasarkan informasi produk, varian, gambar, inventory, dan
   publishing; preview gambar dan validasi tersedia.
-- Tindakan cancel/refund/adjust stock tidak memakai warna/link ambigu; permission
-  dan konfirmasi ditampilkan.
+- Aksi cancel/refund/adjust stock tidak memakai warna/link ambigu; permission dan
+  konfirmasi ditampilkan.
 - Jangan membuat metrik penjualan, conversion, rating, atau status palsu.
+- Heading admin memakai sans-serif 32–40px; label tabel 12px sentence case.
 
-## 7. Interaction, accessibility, responsive QA
+## 12. Interaction, accessibility, responsive QA
 
 - Gunakan semantic landmarks/headings, native button/link, tab order logis,
-  focus-visible dan skip link.
-- Semua controls dapat dioperasikan keyboard; focus tidak hilang saat state
-  Alpine berubah.
-- Input error diumumkan; status asynchronous penting menggunakan live region
-  yang tidak berisik.
-- Kontras mengikuti WCAG 2.2 AA sebagai baseline; teks tidak boleh hanya
-  disampaikan melalui warna.
-- Touch target minimal sekitar 44×44 CSS px untuk aksi utama.
-- Zoom 200% tidak menghilangkan fungsi; reflow pada viewport sempit tanpa
-  scroll dua arah kecuali data tabular memang memerlukan area lokal.
+  `focus-visible`, dan skip link.
+- Semua kontrol dapat dioperasikan keyboard; focus tidak hilang saat state
+  berubah.
+- Input error diumumkan; status asynchronous penting memakai live region yang
+  tidak berisik.
+- Kontras mengikuti WCAG 2.2 AA.
+- Touch target minimal 44×44 CSS px untuk aksi utama.
+- Zoom 200% tidak menghilangkan fungsi; reflow tanpa scroll dua arah kecuali data
+  tabular memang memerlukan area lokal.
 - Gambar informatif memiliki alt; gambar dekoratif alt kosong.
-- Test browser reduced motion, keyboard-only, screen-reader basic, focus,
-  empty/error/loading, long product title, missing image dan out-of-stock.
-- Validasi pada mobile kecil, mobile besar, tablet, laptop dan desktop lebar.
+- Uji reduced motion, keyboard-only, screen reader dasar, focus, empty/error/
+  loading, judul produk panjang, gambar hilang, dan out-of-stock.
+- Uji mobile kecil, mobile besar, tablet, laptop, dan desktop lebar.
 
-## 8. Tailwind CSS dan Alpine.js
+## 13. Tailwind CSS dan JavaScript
 
-- Gunakan Tailwind utility untuk layout/spacing/state tanpa mengorbankan token
-  brand. Ekstrak komponen Blade untuk pola berulang; jangan membuat class string
-  dinamis yang tidak dapat terdeteksi build.
-- Centralize warna/font/token dalam CSS theme/config sesuai versi Tailwind yang
-  benar-benar terpasang (repository audit saat ini memakai Tailwind CSS 4 dan
-  Vite). Jangan mencampur sintaks v3/v4 tanpa verifikasi.
+- Tailwind CSS 4 dengan token di `@theme`; jangan mencampur sintaks v3/v4.
+- Gunakan utility untuk layout/spacing/state; ekstrak komponen Blade untuk pola
+  berulang.
 - Hindari arbitrary values berulang; bila token dibutuhkan lintas komponen,
   namai token semantic.
-- Alpine.js dipakai untuk interaksi kecil (menu, disclosure, gallery, modal),
-  bukan untuk menggandakan state bisnis server atau membuat SPA tanpa alasan.
-- Server Blade tetap sumber data; escape output default. Hindari memasukkan
-  HTML mentah dari database ke `x-html`.
-- Lucide hanya melalui integrasi yang dipilih dan lisensi aset sesuai; jangan
-  memasukkan seluruh icon library jika hanya beberapa ikon yang digunakan.
-- Chart.js opsional, lazy-load pada halaman laporan, sertakan tabel/ringkasan
-  teks alternatif.
-- Perubahan package dependency harus memiliki alasan teknis, pin/version review,
-  dan production build test.
 
-## 9. Checklist UI release
+Contoh token yang dituju:
 
-- [ ] Logo/aksen SÉLOR, palette, font dan copy konsisten.
-- [ ] Tidak ada visual forbidden atau informasi bisnis fiktif.
-- [ ] Harga, biaya, status dan aksi utama jelas di semua viewport.
-- [ ] Focus, keyboard, labels, contrast, error announcements dan reduced motion.
+```css
+@theme {
+    --color-bg: #FFFFFF;
+    --color-surface: #F6F6F5;
+    --color-surface-strong: #EFEFED;
+    --color-text: #1A1B1D;
+    --color-text-secondary: #5C5F63;
+    --color-muted: #6F7276;
+    --color-border: #E3E3E1;
+    --color-border-strong: #C9C9C6;
+    --color-accent: #4A4F45;
+    --color-accent-hover: #3C4038;
+    --color-success: #2E6B4F;
+    --color-warning: #8A5A18;
+    --color-danger: #B3261E;
+    --color-info: #355C7D;
+
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+```
+
+- Legacy utility aliases currently map to the approved semantic colors; replace
+  or remove their names only as existing template markup is migrated. The
+  `--font-display` alias uses the system sans-serif stack for compatibility.
+- Use the existing vanilla JavaScript for small interactions such as menus and
+  image previews; do not duplicate server-owned business state in the browser.
+- Server Blade tetap sumber data; escape output default. Hindari `x-html` dari
+  database.
+- Perubahan dependency harus memiliki alasan teknis, review versi, dan production
+  build test.
+
+## 14. UI refinement implementation record
+
+The approved refinement was delivered in stages:
+
+1. **Global foundation:** shared color/type tokens, layouts, navigation,
+   components, form controls, feedback, focus states, and reduced motion.
+2. **Public storefront:** homepage, catalog, product details, filters, empty
+   states, dynamic product/category data, and responsive presentation.
+3. **Customer area:** authentication, profile, addresses, cart, validation, and
+   empty states; existing ownership and cart rules remain unchanged.
+4. **Admin area:** sign-in, dashboard, navigation, product/category management,
+   inventory, tables, feedback, and responsive presentation.
+5. **Documentation alignment:** approved English-language policy and current
+   Phase 2 deployment status.
+
+Checkout, orders, payment, schema changes, migrations, and operational data
+changes are outside this refinement and remain unimplemented.
+
+## 15. Checklist UI release
+
+- [ ] Tidak ada serif, italic dekoratif, atau micro-eyebrow all-caps.
+- [ ] Tidak ada background cream; permukaan memakai putih/netral.
+- [ ] Tidak ada panah dekoratif, titik ornamen, nomor section, pulsing dot, pill
+      di atas headline, colored left border, atau fade on scroll.
+- [ ] Tidak ada kata “quiet”/“real”, statistik fiktif, atau kalimat dua kata
+      sebagai gimmick.
+- [ ] Harga, biaya, status, dan aksi utama jelas di semua viewport.
+- [ ] Focus, keyboard, label, kontras, error announcement, reduced motion.
+- [ ] English primary UI copy; preserve brand names and user-generated content.
 - [ ] Layout mobile tidak overflow; tabel memakai strategi mobile.
 - [ ] Empty/loading/error/success/out-of-stock/missing-image state ditangani.
-- [ ] Dynamic content panjang dan multi-byte tidak merusak komposisi.
-- [ ] Asset optimized, responsive, alt text dan fallback tersedia.
+- [ ] Konten dinamis panjang dan multi-byte tidak merusak komposisi.
+- [ ] Asset optimized, responsive, alt text, dan fallback tersedia.
 - [ ] Semua interaksi nyata, bukan dekorasi atau placeholder-only.
+- [ ] `npm run build` dan test relevan lulus.
 
 ---
 

@@ -71,7 +71,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.index')
-            ->with('success', 'Produk berhasil ditambahkan. Atur stok setiap varian melalui halaman inventori.');
+            ->with('success', 'Product created. Set stock for each variant from the inventory page.');
     }
 
     public function edit(Product $product): View
@@ -114,7 +114,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.index')
-            ->with('success', 'Produk berhasil diperbarui.');
+            ->with('success', 'Product updated successfully.');
     }
 
     public function destroy(Product $product): RedirectResponse
@@ -123,7 +123,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.index')
-            ->with('success', 'Produk berhasil diarsipkan. Gambar dan ledger inventori dipertahankan.');
+            ->with('success', 'Product archived. Its images and inventory ledger have been retained.');
     }
 
     private function rules(): array
@@ -181,7 +181,7 @@ class ProductController extends Controller
 
         if (count($uploads) > 10) {
             throw ValidationException::withMessages([
-                'images' => 'Upload maksimal 10 gambar untuk satu produk.',
+                'images' => 'Upload no more than 10 images for one product.',
             ]);
         }
 
@@ -209,7 +209,7 @@ class ProductController extends Controller
 
             if ($variant->stock_on_hand > 0 || $variant->stock_reserved > 0) {
                 throw ValidationException::withMessages([
-                    'size' => 'Ukuran '.$variant->size.' masih memiliki stok atau reservasi; alihkan stok sebelum menghapus ukuran.',
+                    'size' => 'Size '.$variant->size.' still has stock or reservations. Reallocate the stock before removing this size.',
                 ]);
             }
 
@@ -228,12 +228,12 @@ class ProductController extends Controller
             if ($existingSku !== null) {
                 if ($existingSku->trashed()) {
                     throw ValidationException::withMessages([
-                        'size' => 'SKU varian arsip bertabrakan. Periksa inventori sebelum menambah ukuran ini.',
+                        'size' => 'The generated SKU conflicts with an archived variant. Review inventory before adding this size.',
                     ]);
                 }
 
                 if ($existingSku->product_id !== $product->id) {
-                    throw new RuntimeException('SKU varian hasil generate sudah digunakan produk lain.');
+                    throw new RuntimeException('The generated variant SKU is already assigned to another product.');
                 }
 
                 $existingSku->update([
@@ -272,7 +272,7 @@ class ProductController extends Controller
 
         if ($sizes === []) {
             throw ValidationException::withMessages([
-                'size' => 'Masukkan setidaknya satu ukuran, misalnya One Size.',
+                'size' => 'Enter at least one size, such as One Size.',
             ]);
         }
 
@@ -304,7 +304,7 @@ class ProductController extends Controller
             $path = $image->store('products', 'public');
 
             if (! is_string($path) || $path === '') {
-                throw new RuntimeException('Gambar produk gagal disimpan ke public storage.');
+                throw new RuntimeException('The product image could not be saved to public storage.');
             }
 
             $storedPaths[] = $path;
@@ -328,7 +328,7 @@ class ProductController extends Controller
     {
         foreach ($paths as $path) {
             if (! Storage::disk('public')->delete($path)) {
-                throw new RuntimeException('Gambar sementara gagal dihapus setelah penyimpanan database dibatalkan.');
+                throw new RuntimeException('A temporary image could not be deleted after the database transaction was rolled back.');
             }
         }
     }

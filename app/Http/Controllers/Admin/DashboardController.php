@@ -15,22 +15,27 @@ class DashboardController extends Controller
 
     public function index(): View
     {
+        $availableStock = $this->availableStockSubquery();
+        $lowStockProducts = Product::query()
+            ->where('status', 'active')
+            ->whereHas('category', fn ($query) => $query->where('is_active', true))
+            ->whereRaw(
+                '('.$availableStock->toSql().') <= ?',
+                [...$availableStock->getBindings(), self::LOW_STOCK_THRESHOLD],
+            );
+
         return view('admin.dashboard', [
             'productCount' => Product::query()->count(),
             'categoryCount' => Category::query()->count(),
             'featuredProductCount' => Product::query()
                 ->where('is_featured', true)
                 ->count(),
-            'lowStockProducts' => Product::query()
+            'lowStockProductCount' => (clone $lowStockProducts)->count(),
+            'lowStockThreshold' => self::LOW_STOCK_THRESHOLD,
+            'lowStockProducts' => (clone $lowStockProducts)
                 ->with('category')
-                ->where('status', 'active')
-                ->whereHas('category', fn ($query) => $query->where('is_active', true))
                 ->select('products.*')
-                ->selectSub($this->availableStockSubquery(), 'available_stock')
-                ->whereRaw(
-                    '('.$this->availableStockSubquery()->toSql().') <= ?',
-                    [...$this->availableStockSubquery()->getBindings(), self::LOW_STOCK_THRESHOLD],
-                )
+                ->selectSub($availableStock, 'available_stock')
                 ->orderBy('available_stock')
                 ->limit(10)
                 ->get(),

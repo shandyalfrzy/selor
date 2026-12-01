@@ -2,13 +2,13 @@
 
 @section('title', 'Products — SÉLOR Admin')
 @section('heading', 'Products')
-@section('description', 'Manage the pieces currently listed in your catalogue.')
+@section('description', 'Manage the pieces currently listed in your catalog.')
 @section('header_action')
-    <a class="inline-flex min-h-11 items-center justify-center bg-charcoal px-5 text-xs font-medium uppercase tracking-[0.13em] text-white transition-colors hover:bg-olive" href="{{ route('admin.products.create') }}">Add new product</a>
+    <a class="btn-primary" href="{{ route('admin.products.create') }}">Add product</a>
 @endsection
 
 @section('content')
-    <section class="border border-border bg-white">
+    <section class="rounded-sm border border-border bg-white">
         <div class="flex items-center justify-between border-b border-border px-5 py-4 sm:px-6">
             <p class="text-sm">{{ $products->total() }} products</p>
             <a class="text-xs underline decoration-border underline-offset-4 hover:text-olive" href="{{ route('admin.categories.index') }}">Manage categories</a>
@@ -17,7 +17,7 @@
         @if ($products->isNotEmpty())
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[54rem] text-left text-sm">
-                    <thead class="bg-ivory/70 text-[0.625rem] uppercase tracking-[0.12em] text-muted">
+                    <thead class="bg-surface text-xs text-muted">
                         <tr>
                             <th class="px-5 py-3 font-medium sm:px-6">Product</th>
                             <th class="px-5 py-3 font-medium">Category</th>
@@ -32,7 +32,7 @@
                             <tr>
                                 <td class="px-5 py-4 sm:px-6">
                                     <div class="flex items-center gap-3">
-                                        <img class="h-14 w-11 bg-beige object-cover" src="{{ $product->primaryImage ? \Illuminate\Support\Facades\Storage::disk($product->primaryImage->disk)->url($product->primaryImage->path) : ($product->image ? url('storage/'.$product->image) : asset('images/product-placeholder.svg')) }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'">
+                                        <img class="h-14 w-11 rounded-sm bg-surface object-cover" src="{{ $product->primaryImage ? \Illuminate\Support\Facades\Storage::disk($product->primaryImage->disk)->url($product->primaryImage->path) : ($product->image ? url('storage/'.$product->image) : asset('images/product-placeholder.svg')) }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'">
                                         <span class="font-medium">{{ $product->name }}</span>
                                     </div>
                                 </td>
@@ -40,16 +40,16 @@
                                 <td class="whitespace-nowrap px-5 py-4">Rp {{ number_format((float) $product->base_price, 0, ',', '.') }}</td>
                                 <td class="px-5 py-4">{{ $product->available_stock }}</td>
                                 <td class="px-5 py-4">
-                                    <span class="text-xs {{ $product->status === 'active' ? 'text-olive' : 'text-muted' }}">{{ ucfirst($product->status) }}</span>
+                                    <span class="inline-flex min-h-8 items-center rounded-sm border border-border px-2 text-xs {{ $product->status === 'active' ? 'text-olive' : 'text-muted' }}">{{ ucfirst($product->status) }}</span>
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex justify-end gap-4">
-                                        <a class="text-xs underline decoration-border underline-offset-4 hover:text-olive" href="{{ route('admin.products.inventory.show', $product) }}">Stock</a>
-                                        <a class="text-xs underline decoration-border underline-offset-4 hover:text-olive" href="{{ route('admin.products.edit', $product) }}">Edit</a>
-                                        <form action="{{ route('admin.products.destroy', $product) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus produk ini?')">
+                                        <a class="inline-flex min-h-11 items-center text-xs underline decoration-border underline-offset-4 hover:text-olive" href="{{ route('admin.products.inventory.show', $product) }}">Stock</a>
+                                        <a class="inline-flex min-h-11 items-center text-xs underline decoration-border underline-offset-4 hover:text-olive" href="{{ route('admin.products.edit', $product) }}">Edit</a>
+                                        <form action="{{ route('admin.products.destroy', $product) }}" method="POST" onsubmit="return confirm('Archive this product?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button class="text-xs text-danger underline decoration-danger/30 underline-offset-4 hover:decoration-danger" type="submit">Archive</button>
+                                            <button class="inline-flex min-h-11 items-center text-xs text-danger underline decoration-danger/30 underline-offset-4 hover:decoration-danger" type="submit">Archive</button>
                                         </form>
                                     </div>
                                 </td>
@@ -64,9 +64,9 @@
             @endif
         @else
             <div class="px-5 py-12 text-center sm:px-6">
-                <h2 class="font-display text-3xl">No products yet</h2>
-                <p class="mt-2 text-sm text-muted">Add the first piece to start building your catalogue.</p>
-                <a class="mt-5 inline-flex min-h-11 items-center bg-charcoal px-5 text-xs font-medium uppercase tracking-[0.13em] text-white hover:bg-olive" href="{{ route('admin.products.create') }}">Add new product</a>
+                <h2 class="font-display text-2xl">No products yet</h2>
+                <p class="mt-2 text-sm text-muted">Add the first piece to start building your catalog.</p>
+                <a class="btn-primary mt-5" href="{{ route('admin.products.create') }}">Add product</a>
             </div>
         @endif
     </section>

@@ -37,7 +37,7 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', 'Kategori berhasil ditambahkan.');
+            ->with('success', 'Category created successfully.');
     }
 
     public function edit(Category $category): View
@@ -56,14 +56,14 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', 'Kategori berhasil diperbarui.');
+            ->with('success', 'Category updated successfully.');
     }
 
     public function destroy(Category $category): RedirectResponse
     {
         if ($category->products()->exists()) {
             return back()->withErrors([
-                'category' => 'Kategori masih memiliki produk. Pindahkan atau hapus produk terkait terlebih dahulu.',
+                'category' => 'This category still has products. Move or archive the related products first.',
             ]);
         }
 
@@ -71,7 +71,7 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', 'Kategori berhasil dihapus.');
+            ->with('success', 'Category deleted successfully.');
     }
 
     private function rules(?Category $category = null): array

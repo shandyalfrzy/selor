@@ -18,7 +18,7 @@
 <main id="main-content" class="section-space">
     <div class="site-container">
         <nav class="mb-8 text-xs text-muted" aria-label="Breadcrumb">
-            <a class="hover:text-charcoal" href="{{ route('catalog.index') }}">The collection</a>
+            <a class="hover:text-charcoal" href="{{ route('catalog.index') }}">Products</a>
             <span class="mx-2" aria-hidden="true">/</span>
             <span>{{ $product->name }}</span>
         </nav>
@@ -29,25 +29,25 @@
             <div class="grid grid-cols-2 gap-3 sm:gap-5">
                 @if ($product->images->isNotEmpty())
                     @foreach ($product->images as $image)
-                        <figure class="product-image bg-beige {{ $loop->first ? 'col-span-2' : '' }}">
+                        <figure class="product-image bg-surface {{ $loop->first ? 'col-span-2' : '' }}">
                             <img class="block" src="{{ \Illuminate\Support\Facades\Storage::disk($image->disk)->url($image->path) }}" alt="{{ $image->alt_text }}" @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif width="800" height="1067" onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'">
                         </figure>
                     @endforeach
                 @elseif ($product->image)
-                    <figure class="product-image col-span-2 bg-beige">
+                    <figure class="product-image col-span-2 bg-surface">
                         <img class="block" src="{{ url('storage/'.$product->image) }}" alt="{{ $product->name }}{{ $product->color ? ' in '.$product->color : '' }}" fetchpriority="high" width="800" height="1067" onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'">
                     </figure>
                 @else
-                    <figure class="product-image col-span-2 bg-beige">
-                        <img class="block" src="{{ asset('images/product-placeholder.svg') }}" alt="Ilustrasi placeholder untuk {{ $product->name }}" width="800" height="1067">
+                    <figure class="product-image col-span-2 bg-surface">
+                        <img class="block" src="{{ asset('images/product-placeholder.svg') }}" alt="Placeholder image for {{ $product->name }}" width="800" height="1067">
                     </figure>
                 @endif
             </div>
 
             <section class="lg:sticky lg:top-10 lg:self-start">
-                <p class="eyebrow mb-4 text-olive">{{ $product->category->name }}</p>
-                <h1 class="display-heading text-4xl leading-tight sm:text-5xl">{{ $product->name }}</h1>
-                <p class="mt-5 text-lg">
+                <p class="text-sm font-medium text-muted">{{ $product->category->name }}</p>
+                <h1 class="display-heading mt-2 text-3xl sm:text-4xl">{{ $product->name }}</h1>
+                <p class="mt-4 text-xl font-semibold tabular-nums">
                     @if ($prices->count() > 1)
                         From Rp {{ number_format($prices->first(), 0, ',', '.') }}
                     @else
@@ -57,23 +57,23 @@
                 <p class="mt-6 max-w-xl text-sm leading-7 text-muted">{{ $product->description }}</p>
 
                 @if ($product->color)
-                    <p class="mt-7 border-t border-border pt-5 text-xs"><span class="text-muted">Color</span><span class="ml-3">{{ $product->color }}</span></p>
+                    <p class="mt-6 border-t border-border pt-4 text-sm"><span class="text-muted">Color</span><span class="ml-3">{{ $product->color }}</span></p>
                 @endif
 
-                <div class="mt-7 border-t border-border pt-5">
+                <div class="mt-6 border-t border-border pt-4">
                     @if ($canShop && $sellableVariants->isNotEmpty())
                         <form method="POST" action="{{ route('cart.items.store') }}">
                             @csrf
                     @endif
 
                     <fieldset>
-                        <legend class="text-xs font-medium uppercase tracking-[0.12em]">Choose a size</legend>
+                        <legend class="text-sm font-medium">Choose a size</legend>
                     @if ($product->variants->isNotEmpty())
-                        <ul class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        <ul class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                             @foreach ($product->variants as $variant)
                                 @php $available = $variant->isSellable(); @endphp
                                 <li>
-                                    <label class="flex min-h-12 cursor-pointer items-center justify-between gap-2 border border-border px-3 py-3 has-[:checked]:border-charcoal has-[:checked]:bg-beige {{ $available ? '' : 'cursor-not-allowed opacity-55' }}">
+                                    <label class="flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-sm border border-border px-3 py-3 transition-colors has-[:checked]:border-charcoal has-[:checked]:bg-surface has-[:focus-visible]:outline has-[:focus-visible]:outline-2 {{ $available ? '' : 'cursor-not-allowed opacity-55' }}">
                                         <span class="flex items-center gap-2">
                                             <input class="accent-olive" type="radio" name="variant_id" value="{{ $variant->id }}" @checked($selectedVariantId === $variant->id) @disabled(! $available)>
                                             <span class="text-sm">{{ $variant->size ?: 'One size' }}</span>
@@ -91,7 +91,7 @@
                     </fieldset>
 
                     @if ($canShop && $sellableVariants->isNotEmpty())
-                            <div class="mt-5 flex flex-wrap items-end gap-3">
+                            <div class="mt-4 flex flex-wrap items-end gap-3">
                                 <div>
                                     <label class="form-label" for="quantity">Quantity</label>
                                     <input class="form-input form-input--narrow mt-2" id="quantity" name="quantity" type="number" min="1" max="10" step="1" value="{{ old('quantity', 1) }}" required>
@@ -100,23 +100,23 @@
                             </div>
                         </form>
                     @elseif ($sellableVariants->isEmpty())
-                        <p class="mt-5 text-xs leading-5 text-muted">
-                            This piece has no sellable size at the moment. Availability can change.
+                        <p class="mt-4 text-sm leading-6 text-muted">
+                        No sizes are currently available. Product availability may change.
                         </p>
                     @elseif (! auth()->check())
-                        <p class="mt-5 text-sm leading-6 text-muted">
+                        <p class="mt-4 text-sm leading-6 text-muted">
                             <a class="underline underline-offset-4 hover:text-olive" href="{{ route('customer.login') }}">Sign in</a>
-                            to add this piece to your cart.
+                        to add this product to your cart.
                         </p>
                     @else
-                        <p class="mt-5 text-sm leading-6 text-muted">
-                            A customer account is required to add items to the cart.
+                        <p class="mt-4 text-sm leading-6 text-muted">
+                        Sign in with a customer account to add items to your cart.
                         </p>
                     @endif
                 </div>
 
-                <p class="mt-7 border-t border-border pt-5 text-xs leading-5 text-muted">
-                    Product availability can change. Cart prices use the current server catalog and stock is not reserved until checkout.
+                <p class="mt-6 border-t border-border pt-4 text-sm leading-6 text-muted">
+                    Availability can change. Cart prices use current catalog data, and stock is not reserved until checkout.
                 </p>
             </section>
         </div>

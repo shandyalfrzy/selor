@@ -89,7 +89,9 @@ flowchart TD
     Detail --> Variant{Pilih varian aktif}
     Variant -->|Tidak tersedia| Explain[Tampilkan unavailable]
     Variant -->|Valid| Price[Server tampilkan harga dan availability saat ini]
-    Price --> Cart[Add to cart hanya setelah Phase 2]
+    Price --> Auth{Customer signed in?}
+    Auth -->|No| Login[Sign in]
+    Auth -->|Yes| Cart[Add variant to account cart]
 ```
 
 Server hanya mempublikasikan produk `active` yang kategori/varian-nya sesuai
@@ -97,10 +99,11 @@ kebijakan. Search tidak mengubah inventory. Ketersediaan pada product page
 merupakan snapshot dan dapat berubah sebelum checkout; jangan menganggap cart
 sebagai reservasi.
 
-Pada Phase 1, storefront hanya menampilkan active published product dan
-variant non-legacy. Customer dapat melihat ketersediaan per ukuran, tetapi belum
-dapat menambah cart atau checkout. Produk dengan hanya legacy stock tetap
-terlihat sebagai unavailable sampai admin melakukan alokasi terverifikasi.
+Storefront menampilkan active published products dan variant non-legacy.
+Customer yang sudah login dapat menambah, mengubah, dan menghapus item pada cart
+miliknya sejak Phase 2, tetapi belum dapat checkout. Produk dengan hanya legacy
+stock tetap terlihat sebagai unavailable sampai admin melakukan alokasi
+terverifikasi.
 
 ### Legacy stock import dan alokasi (Phase 1)
 

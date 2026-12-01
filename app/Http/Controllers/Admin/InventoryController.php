@@ -60,7 +60,7 @@ class InventoryController extends Controller
 
         return redirect()
             ->route('admin.products.inventory.show', $product)
-            ->with('success', 'Stok varian berhasil diperbarui.');
+            ->with('success', 'Variant stock updated successfully.');
     }
 
     public function allocate(Request $request, Product $product, InventoryService $inventory): RedirectResponse
@@ -80,7 +80,7 @@ class InventoryController extends Controller
 
         if ($legacyVariant === null) {
             throw ValidationException::withMessages([
-                'legacy_variant_id' => 'Bucket stok legacy tidak ditemukan untuk produk ini.',
+                'legacy_variant_id' => 'The legacy stock bucket could not be found for this product.',
             ]);
         }
 
@@ -95,6 +95,6 @@ class InventoryController extends Controller
 
         return redirect()
             ->route('admin.products.inventory.show', $product)
-            ->with('success', 'Alokasi stok berhasil dicatat tanpa mengubah total stok produk.');
+            ->with('success', 'Stock allocation recorded without changing the product stock total.');
     }
 }

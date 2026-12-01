@@ -5,12 +5,11 @@
 @section('content')
 <main id="main-content" class="section-space">
     <div class="site-container">
-        <div class="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-8">
+        <div class="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
             <div>
-                <p class="eyebrow text-olive">Your selection</p>
-                <h1 class="display-heading mt-3 text-5xl leading-[0.95] sm:text-6xl">Your cart</h1>
+                <h1 class="display-heading text-3xl sm:text-4xl">Your cart</h1>
             </div>
-            <p class="text-xs text-muted">
+            <p class="text-sm text-muted">
                 {{ $summary['item_count'] }} {{ \Illuminate\Support\Str::plural('item', $summary['item_count']) }}
             </p>
         </div>
@@ -18,19 +17,19 @@
         @include('partials.alerts')
 
         @if ($summary['lines'] === [])
-            <div class="border-y border-border py-16 text-center">
-                <h2 class="display-heading text-3xl">Your cart is empty</h2>
+            <div class="border-y border-border py-10 text-center">
+                <h2 class="display-heading text-2xl sm:text-3xl">Your cart is empty</h2>
                 <p class="mt-3 text-sm text-muted">Explore the collection and choose a piece to begin.</p>
                 <a class="btn-primary mt-6" href="{{ route('catalog.index') }}">View the collection</a>
             </div>
         @else
             @if ($summary['requires_review'])
-                <div class="notice notice-error mb-6" role="alert">
+                <div class="notice notice-error mb-5" role="alert">
                     Some items have changed since they were added. Review the price and availability notes before checkout.
                 </div>
             @endif
 
-            <div class="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,0.6fr)] lg:gap-16">
+            <div class="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,0.6fr)] lg:gap-10">
                 <section aria-labelledby="cart-items-heading">
                     <h2 class="sr-only" id="cart-items-heading">Cart items</h2>
 
@@ -45,8 +44,8 @@
                                     : ($product?->image ? url('storage/'.$product->image) : asset('images/product-placeholder.svg'));
                             @endphp
 
-                            <li class="grid gap-4 py-6 sm:grid-cols-[6rem_minmax(0,1fr)]">
-                                <a class="block aspect-[3/4] w-24 overflow-hidden bg-beige" href="{{ $product ? route('catalog.show', $product) : route('catalog.index') }}">
+                            <li class="grid gap-4 py-5 sm:grid-cols-[6rem_minmax(0,1fr)]">
+                                <a class="block aspect-[3/4] w-24 overflow-hidden rounded-sm bg-surface" href="{{ $product ? route('catalog.show', $product) : route('catalog.index') }}">
                                     <img class="h-full w-full object-cover" src="{{ $image }}" alt="{{ $product?->name ?? 'Unavailable product' }}" width="120" height="160" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'">
                                 </a>
 
@@ -63,7 +62,7 @@
                                             <p class="mt-1 text-xs text-muted">
                                                 @if ($variant)
                                                     Size: {{ $variant->size ?: 'One size' }}
-                                                    @if ($variant->color) · {{ $variant->color }} @endif
+                                                    @if ($variant->color), {{ $variant->color }} @endif
                                                 @else
                                                     Variant unavailable
                                                 @endif
@@ -118,7 +117,7 @@
                                         <form method="POST" action="{{ route('cart.items.destroy', $item) }}">
                                             @csrf
                                             @method('DELETE')
-                                            <button class="text-xs text-danger underline underline-offset-4" type="submit">Remove</button>
+                                            <button class="inline-flex min-h-11 items-center px-2 text-sm text-danger underline underline-offset-4" type="submit">Remove</button>
                                         </form>
                                     </div>
 
@@ -130,11 +129,11 @@
                         @endforeach
                     </ul>
 
-                    <a class="mt-6 inline-flex text-xs underline underline-offset-4 hover:text-olive" href="{{ route('catalog.index') }}">Continue shopping</a>
+                    <a class="mt-5 inline-flex min-h-11 items-center text-sm underline underline-offset-4 hover:text-olive" href="{{ route('catalog.index') }}">Continue shopping</a>
                 </section>
 
                 <aside class="lg:sticky lg:top-28 lg:self-start" aria-labelledby="cart-summary-heading">
-                    <div class="border border-border bg-white p-6">
+                    <div class="rounded-sm border border-border bg-white p-5">
                         <h2 class="text-sm font-medium" id="cart-summary-heading">Summary</h2>
 
                         <dl class="mt-5 space-y-3 border-b border-border pb-5 text-sm">
