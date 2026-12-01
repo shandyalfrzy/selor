@@ -9,7 +9,7 @@ class AddressPolicy
 {
     public function create(User $user): bool
     {
-        return $user->isCustomer();
+        return $user->isCustomerOrAdministrator();
     }
 
     public function view(User $user, Address $address): bool
@@ -29,6 +29,6 @@ class AddressPolicy
 
     private function owns(User $user, Address $address): bool
     {
-        return $user->isCustomer() && $address->user_id === $user->id;
+        return $user->isCustomerOrAdministrator() && $address->user_id === $user->id;
     }
 }

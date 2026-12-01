@@ -51,8 +51,6 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', 'customer.active'])->group(function () {
-    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('customer.logout');
-
     Route::get('/verify-email', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/verify-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])
         ->middleware(['signed', 'throttle:6,1'])
@@ -60,6 +58,12 @@ Route::middleware(['auth', 'customer.active'])->group(function () {
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
         ->middleware('throttle:customer-verification')
         ->name('verification.send');
+
+    Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.review');
+});
+
+Route::middleware(['auth', 'storefront.account.active'])->group(function () {
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('customer.logout');
 
     Route::get('/account', [AccountController::class, 'index'])->name('account.index');
 
@@ -86,7 +90,6 @@ Route::middleware(['auth', 'customer.active'])->group(function () {
     Route::delete('/cart/items/{cartItem}', [CartController::class, 'destroy'])
         ->middleware('throttle:customer-cart')
         ->name('cart.items.destroy');
-    Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.review');
 });
 
 Route::prefix('admin')->name('admin.')->group(function () {

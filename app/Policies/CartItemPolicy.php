@@ -19,7 +19,7 @@ class CartItemPolicy
 
     private function owns(User $user, CartItem $cartItem): bool
     {
-        return $user->isCustomer()
+        return $user->isCustomerOrAdministrator()
             && $cartItem->cart !== null
             && $cartItem->cart->isActive()
             && $cartItem->cart->user_id === $user->id;

@@ -40,7 +40,7 @@ class AuthenticatedSessionController extends Controller
 
         $user = $request->user();
 
-        if (! $user instanceof User || ! $user->hasAnyRole('customer')) {
+        if (! $user instanceof User || ! $user->isCustomer()) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

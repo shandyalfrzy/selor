@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\Role;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -139,6 +140,21 @@ class CustomerAuthTest extends TestCase
             'password' => 'secret123',
         ]);
 
+        $response->assertSessionHasErrors(['email' => 'These credentials do not match our records.']);
+        $this->assertGuest();
+    }
+
+    public function test_administrator_with_customer_role_cannot_sign_in_through_the_customer_form(): void
+    {
+        $admin = $this->createAdminUser(['password' => 'secret123']);
+        $admin->roles()->attach(Role::query()->firstOrCreate(['name' => 'customer']));
+
+        $response = $this->from(route('customer.login'))->post(route('customer.login.store'), [
+            'email' => $admin->email,
+            'password' => 'secret123',
+        ]);
+
+        $response->assertRedirect(route('customer.login'));
         $response->assertSessionHasErrors(['email' => 'These credentials do not match our records.']);
         $this->assertGuest();
     }

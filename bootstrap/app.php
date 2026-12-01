@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureCustomerAccountIsActive;
+use App\Http\Middleware\EnsureStorefrontAccountIsActive;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'customer.active' => EnsureCustomerAccountIsActive::class,
+            'storefront.account.active' => EnsureStorefrontAccountIsActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

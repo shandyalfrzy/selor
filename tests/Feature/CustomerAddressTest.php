@@ -129,13 +129,23 @@ class CustomerAddressTest extends TestCase
             ->assertRedirect(route('customer.login'));
     }
 
-    public function test_administrator_cannot_use_customer_address_pages(): void
+    public function test_administrator_can_manage_own_address_pages(): void
     {
         $admin = $this->createAdminUser();
 
         $this->actingAs($admin)
             ->get(route('account.addresses.index'))
-            ->assertRedirect(route('home'));
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get(route('account.addresses.create'))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->post(route('account.addresses.store'), $this->addressData())
+            ->assertRedirect(route('account.addresses.index'));
+
+        $this->assertSame(1, Address::query()->where('user_id', $admin->id)->count());
     }
 
     /**

@@ -99,6 +99,13 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function isCustomer(): bool
     {
-        return $this->isActive() && $this->hasAnyRole('customer');
+        return $this->isActive()
+            && $this->hasAnyRole('customer')
+            && ! $this->hasAnyRole('administrator');
+    }
+
+    public function isCustomerOrAdministrator(): bool
+    {
+        return $this->isActive() && $this->hasAnyRole('customer', 'administrator');
     }
 }

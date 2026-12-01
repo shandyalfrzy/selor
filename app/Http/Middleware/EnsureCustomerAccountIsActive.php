@@ -27,7 +27,7 @@ class EnsureCustomerAccountIsActive
                 ->withErrors(['email' => 'This account is not available.']);
         }
 
-        if (! $user->hasAnyRole('customer')) {
+        if (! $user->isCustomer()) {
             return redirect()
                 ->route('home')
                 ->with('status', 'A customer account is required for this area.');

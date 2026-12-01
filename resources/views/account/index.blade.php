@@ -15,7 +15,7 @@
             @include('partials.alerts')
         </div>
 
-        @unless ($user->hasVerifiedEmail())
+        @if ($user->isCustomer() && ! $user->hasVerifiedEmail())
             <div class="notice mb-6">
                 <p class="text-sm font-medium">Verify your email address</p>
                 <p class="mt-2 text-sm leading-7 text-muted">
@@ -29,7 +29,7 @@
                     </form>
                 </div>
             </div>
-        @endunless
+        @endif
 
         <div class="grid gap-4 sm:grid-cols-2">
             <a class="rounded-sm border border-border bg-white p-5 transition-colors hover:bg-surface" href="{{ route('account.profile.edit') }}">
@@ -52,7 +52,13 @@
 
             <div class="rounded-sm border border-border bg-white p-5">
                 <p class="text-xs font-medium text-muted">Account status</p>
-                <p class="mt-3 text-sm font-medium">{{ $user->hasVerifiedEmail() ? 'Email verified' : 'Email not verified' }}</p>
+                <p class="mt-3 text-sm font-medium">
+                    @if ($user->hasAnyRole('administrator'))
+                        Administrator account
+                    @else
+                        {{ $user->hasVerifiedEmail() ? 'Email verified' : 'Email not verified' }}
+                    @endif
+                </p>
                 <p class="mt-1 text-xs text-muted">Status: {{ ucfirst($user->status) }}</p>
             </div>
         </div>

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\InventoryReservation;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\Cart\CartService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -258,21 +259,53 @@ class CustomerCartTest extends TestCase
         $this->assertSame(0, Cart::query()->count());
     }
 
-    public function test_administrator_cannot_use_the_customer_cart(): void
+    public function test_administrator_can_use_cart_and_account(): void
     {
         $admin = $this->createAdminUser();
         [, $variant] = $this->createPublishedProduct([], ['stock_on_hand' => 5]);
 
         $this->actingAs($admin)
             ->get(route('cart.index'))
-            ->assertRedirect(route('home'));
+            ->assertOk()
+            ->assertSee('Your cart is empty');
+
+        $this->actingAs($admin)
+            ->get(route('account.index'))
+            ->assertOk()
+            ->assertSee('Administrator account')
+            ->assertDontSee('Verify your email address');
+
+        $this->actingAs($admin)
+            ->get(route('account.profile.edit'))
+            ->assertOk();
 
         $this->actingAs($admin)
             ->post(route('cart.items.store'), [
                 'variant_id' => $variant->id,
                 'quantity' => 1,
             ])
+            ->assertRedirect(route('cart.index'));
+
+        $this->assertSame(1, Cart::query()->where('user_id', $admin->id)->count());
+        $this->assertSame(1, CartItem::query()->count());
+
+        $this->actingAs($admin)
+            ->get(route('checkout.review'))
             ->assertRedirect(route('home'));
+    }
+
+    public function test_administrator_with_customer_role_can_use_cart_and_account(): void
+    {
+        $admin = $this->createAdminUser();
+        $admin->roles()->attach(Role::query()->firstOrCreate(['name' => 'customer']));
+
+        $this->actingAs($admin)
+            ->get(route('cart.index'))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get(route('account.index'))
+            ->assertOk();
     }
 
     public function test_invalid_variant_id_is_rejected(): void
