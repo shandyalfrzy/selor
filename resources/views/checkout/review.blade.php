@@ -153,9 +153,52 @@
                         @else
                             <p class="mt-4 text-sm text-danger" role="status">A total cannot be calculated until every item has a current price.</p>
                         @endif
-                        <p class="mt-5 border-t border-border pt-4 text-xs leading-6 text-muted">
-                            This is a review only. No order has been created and inventory has not been reserved.
-                        </p>
+
+                        @php
+                            $hasIssues = collect($lines)->contains(fn (array $line): bool => $line['issues'] !== []);
+                            $canPlaceOrder = $totals !== null && $selectedAddress !== null && ! $hasIssues;
+                        @endphp
+
+                        @if ($canPlaceOrder)
+                            <form class="mt-5 border-t border-border pt-5" method="POST" action="{{ route('checkout.store') }}" data-place-order-form>
+                                @csrf
+                                <input type="hidden" name="address_id" value="{{ $selectedAddress->id }}">
+                                <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
+                                <button
+                                    class="btn-primary btn-slide btn-slide-primary w-full disabled:cursor-not-allowed disabled:opacity-60"
+                                    type="submit"
+                                    data-place-order-button
+                                >Place Order</button>
+                                <p class="mt-3 text-xs leading-5 text-muted">
+                                    Placing your order reserves inventory for 24 hours while payment integration is pending.
+                                </p>
+                            </form>
+                            <script>
+                                document.addEventListener('DOMContentLoaded', function () {
+                                    const form = document.querySelector('[data-place-order-form]');
+                                    const button = document.querySelector('[data-place-order-button]');
+                                    if (!form || !button) return;
+                                    form.addEventListener('submit', function (event) {
+                                        if (form.dataset.submitting === 'true') {
+                                            event.preventDefault();
+                                            return;
+                                        }
+                                        form.dataset.submitting = 'true';
+                                        button.disabled = true;
+                                        button.textContent = 'Placing order...';
+                                    });
+                                });
+                            </script>
+                        @else
+                            <p class="mt-5 border-t border-border pt-4 text-xs leading-6 text-muted">
+                                No order has been created and inventory has not been reserved.
+                                @if ($selectedAddress === null)
+                                    Add or select a shipping address to continue.
+                                @elseif ($hasIssues)
+                                    Resolve the item availability issues above before placing your order.
+                                @endif
+                            </p>
+                        @endif
                     </section>
                 </aside>
             </div>

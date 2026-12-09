@@ -3,11 +3,16 @@
 namespace App\Services\Inventory;
 
 use App\Models\InventoryMovement;
+use App\Models\InventoryReservation;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use RuntimeException;
 
 class InventoryService
@@ -234,6 +239,180 @@ class InventoryService
 
             return $movements;
         }, attempts: 3);
+    }
+
+    /**
+     * @param iterable<int, OrderItem> $orderItems
+     * @return list<InventoryReservation>
+     */
+    public function reserveForOrder(
+        Order $order,
+        iterable $orderItems,
+        CarbonInterface $expiresAt,
+        ?int $actorId = null,
+    ): array {
+        $items = collect($orderItems)
+            ->sortBy([
+                ['product_variant_id', 'asc'],
+                ['id', 'asc'],
+            ])
+            ->values();
+
+        if ($items->isEmpty()) {
+            throw new InvalidArgumentException('At least one order item is required to reserve inventory.');
+        }
+
+        $variantIds = $items
+            ->pluck('product_variant_id')
+            ->filter(fn ($id) => $id !== null)
+            ->unique()
+            ->sort()
+            ->values();
+
+        $variants = ProductVariant::query()
+            ->whereIn('id', $variantIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $reservations = [];
+
+        foreach ($items as $item) {
+            $existingReservation = InventoryReservation::query()
+                ->where('order_item_id', $item->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingReservation !== null) {
+                $reservations[] = $existingReservation;
+                continue;
+            }
+
+            $variant = $variants->get($item->product_variant_id);
+
+            if ($variant === null) {
+                throw ValidationException::withMessages([
+                    'items' => 'One or more selected product variants are no longer available.',
+                ]);
+            }
+
+            $availableStock = $variant->stock_on_hand - $variant->stock_reserved;
+
+            if ($availableStock < $item->quantity) {
+                throw ValidationException::withMessages([
+                    'items' => "Insufficient stock for {$item->product_name} ({$item->variant_label}). Only {$availableStock} unit(s) available.",
+                ]);
+            }
+
+            $variant->stock_reserved += $item->quantity;
+            $variant->save();
+
+            $reservation = InventoryReservation::query()->create([
+                'product_variant_id' => $variant->id,
+                'order_item_id' => $item->id,
+                'order_id' => $order->id,
+                'quantity' => $item->quantity,
+                'status' => 'active',
+                'idempotency_key' => "order:{$order->id}:item:{$item->id}:reserve",
+                'expires_at' => $expiresAt,
+            ]);
+
+            InventoryMovement::query()->create([
+                'product_variant_id' => $variant->id,
+                'reservation_id' => $reservation->id,
+                'order_id' => $order->id,
+                'actor_user_id' => $actorId,
+                'movement_type' => 'reserved',
+                'quantity' => $item->quantity,
+                'stock_on_hand_delta' => 0,
+                'stock_reserved_delta' => $item->quantity,
+                'idempotency_key' => "order:{$order->id}:item:{$item->id}:reserved",
+                'reference' => $order->order_number,
+                'reason' => "Reserved stock for order {$order->order_number}",
+            ]);
+
+            $reservations[] = $reservation;
+        }
+
+        return $reservations;
+    }
+
+    public function releaseOrderReservations(
+        Order $order,
+        string $targetStatus = 'expired',
+        string $reason = 'Order payment window expired',
+        ?int $actorId = null,
+    ): int {
+        if (! in_array($targetStatus, ['released', 'expired'], true)) {
+            throw new InvalidArgumentException('Invalid target reservation status for release.');
+        }
+
+        $reservations = InventoryReservation::query()
+            ->where('order_id', $order->id)
+            ->where('status', 'active')
+            ->orderBy('product_variant_id')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        if ($reservations->isEmpty()) {
+            return 0;
+        }
+
+        $variantIds = $reservations
+            ->pluck('product_variant_id')
+            ->unique()
+            ->sort()
+            ->values();
+
+        $variants = ProductVariant::withTrashed()
+            ->whereIn('id', $variantIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $releasedCount = 0;
+
+        foreach ($reservations as $reservation) {
+            $releaseMovementKey = "reservation:{$reservation->id}:release";
+
+            if (InventoryMovement::query()->where('idempotency_key', $releaseMovementKey)->exists()) {
+                continue;
+            }
+
+            $variant = $variants->get($reservation->product_variant_id);
+
+            if ($variant === null || $variant->stock_reserved < $reservation->quantity) {
+                throw new RuntimeException("Unable to release reservation {$reservation->id}: reserved stock state is inconsistent.");
+            }
+
+            $variant->stock_reserved -= $reservation->quantity;
+            $variant->save();
+
+            $reservation->status = $targetStatus;
+            $reservation->released_at = now();
+            $reservation->save();
+
+            InventoryMovement::query()->create([
+                'product_variant_id' => $variant->id,
+                'reservation_id' => $reservation->id,
+                'order_id' => $order->id,
+                'actor_user_id' => $actorId,
+                'movement_type' => 'release',
+                'quantity' => $reservation->quantity,
+                'stock_on_hand_delta' => 0,
+                'stock_reserved_delta' => -$reservation->quantity,
+                'idempotency_key' => $releaseMovementKey,
+                'reference' => $order->order_number,
+                'reason' => $reason,
+            ]);
+
+            $releasedCount++;
+        }
+
+        return $releasedCount;
     }
 
     private function syncLegacyProductStock(int $productId): void
