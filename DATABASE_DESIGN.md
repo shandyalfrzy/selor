@@ -6,9 +6,7 @@ serta customer account, `addresses`, `carts`, dan `cart_items` Phase 2. Pemilik
 project mengonfirmasi migration Phase 2 telah diterapkan ke database operasional
 `selor_db`. Fondasi schema/domain order Phase 3.1 kini tersedia dalam source
 repository, tetapi migration-nya belum diterapkan ke database operasional.
-Checkout review Phase 3.2 telah diimplementasikan tanpa perubahan schema atau
-penulisan data. Order creation, payment, dan shipment tetap target tahap
-berikutnya dan belum diimplementasikan.
+Checkout review Phase 3.2, order creation + inventory reservation + idempotency Phase 3.3, serta order expiry/stock release (`orders:expire`) Phase 3.4 MVP telah diimplementasikan menggunakan schema Phase 3.1 tanpa perubahan schema tambahan. Payment gateway (`payments`, `webhook_events`) dan shipment tetap target tahap berikutnya dan belum diimplementasikan.
 Jangan menjalankan migration atau mengubah database operasional hanya berdasarkan
 dokumen ini.
 

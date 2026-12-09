@@ -20,7 +20,7 @@
 | Checkout | Akun customer wajib login |
 | Pembayaran | Gateway/provider TBD; integrasi dipisahkan dari order MVP sampai provider dan alurnya disetujui |
 | Pengiriman | Ongkir MVP flat Rp10.000/order; aggregator/kurir untuk fulfillment TBD |
-| Status dokumen | Phase 0–2 selesai dan diterapkan ke `selor_db` (2026-12-01); Phase 3.1 schema/domain dan Phase 3.2 checkout review tersedia di repository, tetapi migration Phase 3.1 belum diterapkan ke `selor_db`; order creation dan tahap 3.3–3.5 belum diimplementasikan |
+| Status dokumen | Phase 0–2 selesai dan diterapkan ke `selor_db` (2026-12-01); Phase 3.1 (schema/domain), Phase 3.2 (checkout review), Phase 3.3 (order creation, reservation, idempotency), dan Phase 3.4 MVP (konfirmasi/detail order, expiry 24 jam & release stok) tersedia di repository (2026-12-09), tetapi migration Phase 3.1 belum diterapkan ke `selor_db`; Phase 3.5 (payment integration) belum diimplementasikan |
 
 ## 1. Visi dan tujuan
 
@@ -113,11 +113,16 @@ antarmuka website adalah English sesuai [Design System.md](./Design%20System.md)
 - **Phase 2 (selesai dan diterapkan ke `selor_db`):** autentikasi customer
   (registrasi, login, logout, verifikasi email, password reset broker `customers`),
   profil, `addresses` milik customer, serta `carts` dan `cart_items` account-only.
-- **Phase 3.1–3.2 (tersedia di repository):** schema/domain foundation dan
-  checkout review read-only. Migration Phase 3.1 belum diterapkan ke
-  `selor_db`.
-- **Belum diimplementasikan (Phase 3.3+):** order creation/reservation/
-  idempotency, `payments`, `shipments`, `webhook_events`, dan `audit_logs`.
+- **Phase 3.1–3.4 MVP (tersedia di repository, 2026-12-09):** schema/domain
+  foundation, checkout review, order creation (`POST /checkout`, `PlaceOrderService`),
+  atomic inventory reservation & idempotency (`idempotency_keys`), konfirmasi &
+  detail order customer (`/orders/{order}/confirmation`, `/orders/{order}`),
+  serta 24-hour expiry & idempotent stock release (`orders:expire`). Migration
+  Phase 3.1 belum diterapkan ke `selor_db`. Halaman Contact juga telah
+  diperbarui dengan email resmi (`admin_selor@gmail.com`) dan WhatsApp
+  (`+62 852 1234 5678`).
+- **Belum diimplementasikan (Phase 3.5+):** `payments`, `shipments`,
+  `webhook_events`, `audit_logs`, dan payment gateway integration setelah approval.
   Keputusan bisnis dasar Phase 3 sudah final; urutan implementasinya adalah
   3.1 schema/domain foundation → 3.2 checkout review → 3.3
   order creation/reservation/idempotency → 3.4 order

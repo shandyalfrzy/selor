@@ -52,6 +52,6 @@ class DailyOrderNumberAllocator
                 ]);
 
             return sprintf('SEL-%s-%06d', $businessDate->format('Ymd'), $nextValue);
-        });
+        }, attempts: 5);
     }
 }

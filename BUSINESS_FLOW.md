@@ -15,9 +15,7 @@ Ketiga status transaksi tidak saling menggantikan. Skema authoritative ada di
 [DATABASE_DESIGN.md](./DATABASE_DESIGN.md); kebutuhan fitur/security ada di
 [PRD.md](./PRD.md).
 
-**Status 2026-12-01:** checkout review Phase 3.2 tersedia sebagai halaman
-read-only. Order creation, reservation, dan payment flow pada diagram di bawah
-tetap merupakan alur target untuk tahap berikutnya.
+**Status 2026-12-09:** checkout review Phase 3.2, order creation + inventory reservation + idempotency (`PlaceOrderService`, `POST /checkout`), akses checkout dari Shop & Cart (`Proceed to Checkout`), konfirmasi & detail order customer (`/orders/{order}/confirmation`, `/orders/{order}`, dan ringkasan di `/account`), serta expiry otomatis 24 jam + release stok idempotent (`orders:expire` via Laravel Scheduler setiap 5 menit; memerlukan `schedule:run` cron di server atau `schedule:work` di lokal) telah diimplementasikan. Migration Phase 3.1 belum diterapkan ke `selor_db`, dan integrasi payment gateway (Phase 3.5) tetap menunggu pemilihan provider.
 
 ## 1. Registrasi dan login
 

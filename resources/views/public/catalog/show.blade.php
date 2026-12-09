@@ -118,6 +118,24 @@
                 <p class="mt-6 border-t border-border pt-4 text-sm leading-6 text-muted">
                     Availability can change. Cart prices use current catalog data, and stock is not reserved until checkout.
                 </p>
+
+                @php
+                    $productCartCount = auth()->check() && auth()->user()->isCustomer()
+                        ? (int) (auth()->user()->activeCart()->first()?->items()->sum('quantity') ?? 0)
+                        : 0;
+                @endphp
+
+                @if ($productCartCount > 0)
+                    <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border border-border bg-white px-4 py-3 text-sm">
+                        <p class="text-muted">
+                            <span class="font-medium text-charcoal tabular-nums">{{ $productCartCount }}</span> {{ \Illuminate\Support\Str::plural('item', $productCartCount) }} in cart
+                        </p>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <a class="underline underline-offset-4 hover:text-olive" href="{{ route('cart.index') }}">View Cart</a>
+                            <a class="btn-primary btn-slide btn-slide-primary" href="{{ route('checkout.review') }}">Proceed to Checkout</a>
+                        </div>
+                    </div>
+                @endif
             </section>
         </div>
     </div>

@@ -59,6 +59,24 @@
             <button class="btn-primary btn-slide btn-slide-primary" type="submit">Apply filters</button>
         </form>
 
+        @php
+            $shopCartCount = auth()->check() && auth()->user()->isCustomer()
+                ? (int) (auth()->user()->activeCart()->first()?->items()->sum('quantity') ?? 0)
+                : 0;
+        @endphp
+
+        @if ($shopCartCount > 0)
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border border-border bg-white px-4 py-3 text-sm">
+                <p class="text-muted">
+                    You have <span class="font-medium text-charcoal tabular-nums">{{ $shopCartCount }}</span> {{ \Illuminate\Support\Str::plural('item', $shopCartCount) }} in your cart.
+                </p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <a class="btn-secondary" href="{{ route('cart.index') }}">View Cart</a>
+                    <a class="btn-primary btn-slide btn-slide-primary" href="{{ route('checkout.review') }}">Proceed to Checkout</a>
+                </div>
+            </div>
+        @endif
+
         <p class="mb-5 text-sm text-muted">{{ $products->total() }} {{ \Illuminate\Support\Str::plural('product', $products->total()) }}</p>
 
         @if ($products->isNotEmpty())

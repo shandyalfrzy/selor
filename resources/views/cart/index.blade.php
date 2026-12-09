@@ -160,9 +160,9 @@
                             Prices use the current server catalog. Your cart does not reserve stock, and the final total is confirmed at checkout.
                         </p>
 
-                        <p class="mt-4 border-t border-border pt-4 text-xs leading-6 text-muted">
-                            Checkout is not available in this development phase.
-                        </p>
+                        <a class="btn-primary btn-slide btn-slide-primary mt-5 w-full text-center" href="{{ route('checkout.review') }}">
+                            Proceed to Checkout
+                        </a>
                     </div>
                 </aside>
             </div>

@@ -12,11 +12,15 @@ class AccountController extends Controller
     {
         $user = $request->user();
         $cart = $user->activeCart()->withCount('items')->first();
+        $orders = $user->isCustomer()
+            ? $user->orders()->latest('id')->limit(10)->get()
+            : collect();
 
         return view('account.index', [
             'user' => $user,
             'addressCount' => $user->addresses()->count(),
             'cartItemCount' => (int) ($cart?->items_count ?? 0),
+            'orders' => $orders,
         ]);
     }
 }

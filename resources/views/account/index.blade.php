@@ -62,6 +62,33 @@
                 <p class="mt-1 text-xs text-muted">Status: {{ ucfirst($user->status) }}</p>
             </div>
         </div>
+
+        @if ($user->isCustomer())
+            <section class="mt-10 border-t border-border pt-8" aria-labelledby="account-orders-heading">
+                <h2 class="display-heading text-xl sm:text-2xl" id="account-orders-heading">Your orders</h2>
+                @if ($orders->isEmpty())
+                    <p class="mt-3 text-sm text-muted">You have not placed any orders yet.</p>
+                @else
+                    <ul class="mt-4 divide-y divide-border border-y border-border">
+                        @foreach ($orders as $order)
+                            <li class="flex flex-wrap items-center justify-between gap-4 py-4">
+                                <div>
+                                    <p class="text-sm font-medium tabular-nums">{{ $order->order_number }}</p>
+                                    <p class="mt-1 text-xs text-muted">
+                                        {{ $order->created_at?->timezone(config('app.timezone'))->format('d M Y, H:i') }}
+                                        · {{ ucfirst(str_replace('_', ' ', $order->status->value)) }}
+                                    </p>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <p class="text-sm font-medium tabular-nums">Rp {{ number_format((float) $order->total, 0, ',', '.') }}</p>
+                                    <a class="btn-secondary" href="{{ route('orders.show', $order) }}">View details</a>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        @endif
     </div>
 </main>
 @endsection

@@ -76,8 +76,10 @@ class PublicStorefrontTest extends TestCase
         $this->get(route('contact'))
             ->assertOk()
             ->assertSee('Contact SÉLOR')
-            ->assertSee('Customer support contact details are not currently available to publish.')
-            ->assertDontSee('mailto:')
+            ->assertSee('mailto:admin_selor@gmail.com', false)
+            ->assertSee('admin_selor@gmail.com')
+            ->assertSee('https://wa.me/6285212345678', false)
+            ->assertSee('+62 852 1234 5678')
             ->assertDontSee('tel:')
             ->assertSee(route('catalog.index'));
     }

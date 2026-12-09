@@ -290,8 +290,7 @@ berubah, stok, input finansial client, dan tidak adanya mutasi.
 - Jangan memanggil gateway di dalam transaction.
 - Tarif ongkir dibaca dari konfigurasi server dan disimpan sebagai snapshot;
   konfigurasi invalid/missing menggagalkan checkout tanpa fallback.
-- Format nomor order wajib tepat `SEL-YYYYMMDD-XXXXXX`; cek ownership tetap
-  memakai user/order relationship, bukan nomor order.
+- **Status 2026-12-09:** `POST /checkout` (`CheckoutController@store`, `PlaceOrderService`), `InventoryService::reserveForOrder`, `idempotency_keys` concurrency-safe handling, konfirmasi order (`/orders/{order}/confirmation`), dan detail order dengan `OrderPolicy` (`/orders/{order}`) telah diimplementasikan. Teruji pada SQLite dan MySQL 8.0.30 scratch database.
 
 ### 3.4 Order history, cancellation, dan expiry
 
@@ -301,7 +300,8 @@ berubah, stok, input finansial client, dan tidak adanya mutasi.
 - Scheduler memproses order/reservation pada `expires_at = created_at + 24
   hours`; unpaid order menjadi `expired`, stok dikembalikan tepat satu kali,
   dan job idempotent saat dijalankan berulang.
-- Order yang sudah dibayar tidak dibatalkan otomatis; menunggu kebijakan refund.
+- **Status 2026-12-09 (MVP):** detail order (`/orders/{order}`) dengan `OrderPolicy`, akses daftar order dari `/account`, serta scheduler `orders:expire` (`OrderExpiryService`, `InventoryService::releaseOrderReservations`) telah diimplementasikan. Daftar riwayat order terpisah (`/account/orders`) dan pembatalan manual customer tetap opsional untuk iterasi berikutnya.
+- **Deployment & Scheduler:** di production/staging, terapkan migration Phase 3.1 (`php artisan migrate`) dan jalankan cron `* * * * * php /path/to/artisan schedule:run >> /dev/null 2>&1` (atau `php artisan schedule:work` saat development lokal) agar `orders:expire` berjalan setiap 5 menit dan melepaskan stok order yang melewati batas 24 jam. Payment gateway (Phase 3.5) belum dipilih sehingga order baru tetap berstatus `pending_payment`.
 
 ### 3.5 Payment integration (persetujuan terpisah)
 
